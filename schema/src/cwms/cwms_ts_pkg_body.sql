@@ -2879,7 +2879,9 @@ AS
       l_parts      str_tab_t;
       l_cwms_ts_id at_cwms_ts_id.cwms_ts_id%type;
    begin
-      if p_revert_format then
+      if p_cwms_ts_id is null then
+         l_cwms_ts_id := p_cwms_ts_id; -- if the input ts is null, there is nothing to format.
+      elsif p_revert_format then
          l_parts := cwms_util.split_text(p_cwms_ts_id, '.');
          if l_parts.count != 6 then
             cwms_err.raise('INVALID_ITEM', p_cwms_ts_id, 'CWMS time series identifier');
