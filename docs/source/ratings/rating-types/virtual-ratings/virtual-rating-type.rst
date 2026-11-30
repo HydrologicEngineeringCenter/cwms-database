@@ -22,4 +22,4 @@ introduced in CWMS 3.1.
 
     Virtual Rating Source Ratings <virtual-rating-source-ratings>
     Virtual Rating Connections <virtual-rating-connections>
-    Virtual Rating Examples <virtual-rating
+    Virtual Rating Examples <virtual-rating-examples>

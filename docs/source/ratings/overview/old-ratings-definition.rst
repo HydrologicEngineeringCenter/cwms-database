@@ -17,3 +17,10 @@ especially for streams. For accuracy, stream gages' measurements are checked eve
 or more often when and where necessary. For reservoirs however, the rating for its elevation
 and area may be updated every 10 years. There are also different types of ratings including
 USGS Stream Ratings, which are discussed in :ref:`USGS Ratings <usgs-rating-type>`.
+
+.. toctree::
+    :maxdepth: 1
+
+    Rating Curves or Rating Points <rating-curves-points>
+    Rating Information <rating-information>
+    Time Series of Ratings <time-series-ratings>

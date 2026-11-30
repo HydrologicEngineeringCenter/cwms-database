@@ -22,9 +22,8 @@ Ratings Overview
 .. toctree::
     :maxdepth: 1
 
-    What is a Rating? <ratings-definition>
-    Overview <overview/index>
+    What is a Rating? <overview/index>
     Rating Templates <rating-templates/index>
     Rating Specifications <rating-specifications/index>
     Rating Types <rating-types/index>
-    Rating Examples <rating-examples/index>
+

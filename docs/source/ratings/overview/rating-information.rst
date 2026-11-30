@@ -1,4 +1,4 @@
-.. _rating-effective-creation-dates:
+.. _rating-information:
 
 Rating Information
 ==================
