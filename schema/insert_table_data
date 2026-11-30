@@ -62,7 +62,7 @@ def insert_table_data(cursor, table, columns, data):
         except Exception as e:
             if str(e).find("ORA-00001") != -1:
                 # unique constraint violation
-                print(f"==> {str(e).split("\n")[0]}")
+                print(f"==> {str(e).split('\n')[0]}")
                 pass
             else:
                 raise
