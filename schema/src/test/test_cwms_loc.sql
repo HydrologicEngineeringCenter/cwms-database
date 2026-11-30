@@ -4305,6 +4305,42 @@ end test_vertical_datum_info_bulk;
       ut.expect(l_result_alias).to_equal(l_loc_alias);
       ut.expect(l_result_attr).to_equal(l_loc_attrib);
 
+      cwms_loc.update_loc_group(l_loc_grp_cat, l_loc_group_id, null,
+                                null, 'T', null, null, l_cwms_office, l_office_id);
+
+      select loc_group_desc,
+             shared_ref_location_id,
+             shared_loc_alias_id,
+             loc_group_attribute
+      into l_result_desc, l_result_loc, l_result_alias, l_result_attr
+      from av_loc_cat_grp
+      where loc_category_id = l_loc_grp_cat
+        and loc_group_id = l_loc_group_id
+        and grp_db_office_id = l_office_id;
+
+      ut.expect(l_result_desc).to_equal(l_loc_desc);
+      ut.expect(l_result_loc).to_equal(l_ref_loc);
+      ut.expect(l_result_alias).to_equal(l_loc_alias);
+      ut.expect(l_result_attr).to_equal(l_loc_attrib);
+
+      cwms_loc.update_loc_group(l_loc_grp_cat, l_loc_group_id, null,
+                                null, 'F', null, null, l_cwms_office, l_office_id);
+
+      select loc_group_desc,
+             shared_ref_location_id,
+             shared_loc_alias_id,
+             loc_group_attribute
+      into l_result_desc, l_result_loc, l_result_alias, l_result_attr
+      from av_loc_cat_grp
+      where loc_category_id = l_loc_grp_cat
+        and loc_group_id = l_loc_group_id
+        and grp_db_office_id = l_office_id;
+
+      ut.expect(l_result_desc).to_be_null();
+      ut.expect(l_result_loc).to_be_null();
+      ut.expect(l_result_alias).to_be_null();
+      ut.expect(l_result_attr).to_be_null();
+
       delete from at_loc_group
       where loc_group_id = l_loc_group_id;
 

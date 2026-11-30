@@ -4800,12 +4800,14 @@ end get_srid;
                cwms_loc.get_location_code (l_group_office_id,
                                            l_ref_loc
                                           );
-         else
+         ELSIF l_ignore_nulls THEN
             select shared_loc_ref_code
             into l_ref_loc_code
             from at_loc_group
             where loc_group_code = l_loc_group_code
               and loc_category_code = l_loc_category_code;
+         ELSE
+            l_ref_loc_code := NULL;
       END IF;
 
       UPDATE   at_loc_group
