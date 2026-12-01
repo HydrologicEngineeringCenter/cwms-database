@@ -20,27 +20,21 @@ The most common interpolation or extrapolation behavior between temporal curves 
 For these common parameter combinations the recommended rating template versions and associated
 interpolation behaviors are shown in the following table.
 
-.. list-table:: Recommended Rating Specification Versions (Between Curve Behavior)
-    :header-rows: 1
-    :widths: 10 15 15 15
+.. table:: Recommended Rating Specification Versions (Between Curve Behavior)
 
-    * - Version Value
-      - In Range (within curve)
-      - Out of Range Low (below the curve)
-      - Out of Range High (above the curve)
-    * - Step
-      - Previous
-      - Null
-      - Previous
-    * - Distributed
-      - Linear
-      - Null
-      - Previous
+   +-------------+-----------------+--------------------+--------------------+
+   || Version    || In Range       || Out of Range Low  || Out of Range High |
+   || Value      || (within curve) || (below the curve) || (above the curve) +
+   +=============+=================+====================+====================+
+   | Step        | Previous        | Null               | Previous           |
+   +-------------+-----------------+--------------------+--------------------+
+   | Distributed | Linear          | Null               | Previous           |
+   +-------------+-----------------+--------------------+--------------------+
 
 Example rating specifications are:
 
-    Loc1.Stage;Flow.Log.Step;USGS
-    Loc1.Stage;Flow.Log.Distributed;USGS
+    ``Loc1.Stage;Flow.Log.Step;USGS``
+    ``Loc1.Stage;Flow.Log.Distributed;USGS``
 
 Where Step or Distributed would be identified as the Rating Specification version based
 on how the local office would like the data interpreted.
@@ -62,9 +56,11 @@ September 17 forward and jump or "Step" in the flow data record will be present.
 data in blue displays the distributed behavior where the difference between the first shifted
 rating and second shift is equally distributed over each value between the curves.
 
-.. image:: /media/ratings/step-and-distributed-rating-specification-behavior-example.png
+.. figure:: /media/ratings/step-and-distributed-rating-specification-behavior-example.png
     :alt: Step and Distributed Rating Specification Behavior Example
     :align: center
+
+    Step and Distributed Rating Specification Behavior Example
 
 Both Distributed and Step temporal interpolations have proper and improper uses. The table
 below provides the suggested uses of the temporal distributions for a variety of different
@@ -87,66 +83,44 @@ The following table lists the custom options available. Refer to the Rating Tabl
 documentation for a complete discussion of the interpolation and extrapolation behavior
 between rating curves.
 
-.. list-table:: Custom Temporal Behaviors for Rating Specification Versions (Between Curve Behavior)
-    :header-rows: 1
-    :widths: 10 15 15 15
+.. table:: Custom Temporal Behaviors for Rating Specification Versions (Between Curve Behavior)
 
-    * - Value
-      - In Range (between curves)
-      - Out of Range Low (before the first curve)
-      - Out of Range High (after the last curve)
-    * - Null
-      - X
-      - X
-      - X
-    * - Error
-      - X
-      - X
-      - X
-    * - Linear
-      - X
-      - X
-      - X
-    * - Logarithmic
-      -
-      -
-      -
-    * - LinLog
-      -
-      -
-      -
-    * - LogLin
-      -
-      -
-      -
-    * - Previous
-      - X
-      -
-      - X
-    * - Next
-      - X
-      - X
-      -
-    * - Nearest
-      -
-      - X
-      - X
-    * - Lower
-      - X
-      -
-      - X
-    * - Higher
-      - X
-      - X
-      -
-    * - Closest
-      - X
-      - X
-      - X
+   +-------------------------------------------------------------------------+
+   || Rating Specification interpolation and extrapolation behavior between  |
+   || curves as represented in the Rating Editor Application                 |
+   +-------------+-------------------+--------------------+------------------+
+   | Value       || In Range       || Out of Range Low  || Out of Range High |
+   |             || (between       || (before the       || (after the        |
+   |             || curves)        || first curve)      || last curve)       |
+   +=============+=================+====================+====================+
+   | Null        | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Error       | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Linear      | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Logarithmic |                 |                    |                    |
+   +-------------+-----------------+--------------------+--------------------+
+   | LinLog      |                 |                    |                    |
+   +-------------+-----------------+--------------------+--------------------+
+   | LogLin      |                 |                    |                    |
+   +-------------+-----------------+--------------------+--------------------+
+   | Previous    | X               |                    | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Next        | X               | X                  |                    |
+   +-------------+-----------------+--------------------+--------------------+
+   | Nearest     |                 | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Lower       | X               |                    | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Higher      | X               | X                  |                    |
+   +-------------+-----------------+--------------------+--------------------+
+   | Closest     | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
 
 An example custom specification version is:
 
-    Cairo.Stage;Flow.Linear.Custom-Closest
+    ``Cairo.Stage;Flow.Linear.Custom-Closest``
 
 Where Custom-Closest is specified as
 
@@ -166,11 +140,13 @@ due to their widespread usage and familiarity.
 Example recommended Rating Specification IDs:
 
 One independent parameter:
-    Cougar.Elev;Stor.Linear.Step;USACE
-    Goshen.Stage;Flow.Log.Step;USGS
-    Goshen.Stage;Flow.Log.Step;USGS-Base
+
+    ``Cougar.Elev;Stor.Linear.Step;USACE``
+    ``Goshen.Stage;Flow.Log.Step;USGS``
+    ``Goshen.Stage;Flow.Log.Step;USGS-Base``
 
 Two independent parameters:
-    Gavins Point-Spillway.Opening,Elev;Flow.Linear.Step;USACE
-    Gavins Point-Spillway-Tainters.Opening,Elev;Flow.Linear.Step;USACE
-    Detroit-Spillway-slides.Opening,Elev;Flow.Linear.Step;USACE
+
+    ``Gavins Point-Spillway.Opening,Elev;Flow.Linear.Step;USACE``
+    ``Gavins Point-Spillway-Tainters.Opening,Elev;Flow.Linear.Step;USACE``
+    ``Detroit-Spillway-slides.Opening,Elev;Flow.Linear.Step;USACE``

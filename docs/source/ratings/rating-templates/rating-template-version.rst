@@ -17,22 +17,16 @@ Some common rating parameter combinations for water managers are:
 For these common parameter combinations, the recommended template versions and their
 associated interpolation behaviors are shown in the following table.
 
-.. list-table:: Recommended Rating Template Versions (Between Points Interpolation)
-    :header-rows: 1
-    :widths: 10 15 15 15
+.. table:: Recommended Rating Template Versions (Between Points Interpolation)
 
-    * - Version Value
-      - In Range (within curve)
-      - Out of Range Low (below the curve)
-      - Out of Range High (above the curve)
-    * - Linear
-      - Linear
-      - Null
-      - Null
-    * - Log
-      - Log
-      - Null
-      - Null
+   +-----------+-----------------+--------------------+--------------------+
+   || Version  || In Range       || Out of Range Low  || Out of Range High |
+   || Value    || (within curve) || (below the curve) || (above the curve) +
+   +===========+=================+====================+====================+
+   | Linear    | Linear          | Null               | Null               |
+   +-----------+-----------------+--------------------+--------------------+
+   | Log       | Log             | Null               | Null               |
+   +-----------+-----------------+--------------------+--------------------+
 
 An example rating template with one independent parameter is:
 
@@ -56,62 +50,39 @@ to define or identify what Custom is indicating.
 
 The following table provides the custom interpolation options that are available.
 
-.. list-table:: Recommended Rating Template Versions (Between Points Interpolation)
-    :header-rows: 1
-    :widths: 10 15 15 15
+.. table:: Custom Interpolation Options for Rating Template Versions (Between Points Interpolation)
 
-    * - Version Value
-      - In Range (within curve)
-      - Out of Range Low (below the curve)
-      - Out of Range High (above the curve)
-    * - Null
-      - X
-      - X
-      - X
-    * - Error
-      - X
-      - X
-      - X
-    * - Linear
-      - X
-      - X
-      - X
-    * - Logarithmic
-      - X
-      - X
-      - X
-    * - LinLog
-      - X
-      - X
-      - X
-    * - LogLin
-      - X
-      - X
-      - X
-    * - Previous
-      - X
-      -
-      - X
-    * - Next
-      - X
-      - X
-      -
-    * - Nearest
-      -
-      - X
-      - X
-    * - Lower
-      - X
-      -
-      - X
-    * - Higher
-      - X
-      - X
-      -
-    * - Closest
-      - X
-      - X
-      - X
+   +-------------------------------------------------------------------------+
+   || Rating Template interpolation and extrapolation between points on a    |
+   || curve as represented in the Rating Editor Application                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Value       || In Range       || Out of Range Low  || Out of Range High |
+   |             || (within curve) || (below the curve) || (above the curve) +
+   +=============+=================+====================+====================+
+   | Null        | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Error       | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Linear      | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Logarithmic | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | LinLog      | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | LogLin      | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Previous    | X               |                    | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Next        | X               | X                  |                    |
+   +-------------+-----------------+--------------------+--------------------+
+   | Nearest     |                 | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Lower       | X               |                    | X                  |
+   +-------------+-----------------+--------------------+--------------------+
+   | Higher      | X               | X                  |                    |
+   +-------------+-----------------+--------------------+--------------------+
+   | Closest     | X               | X                  | X                  |
+   +-------------+-----------------+--------------------+--------------------+
 
 Refer to the rating table editor documentation for a complete discussion of the
 interpolation and extrapolation behavior between points in a rating curve.

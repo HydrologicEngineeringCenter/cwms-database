@@ -10,8 +10,8 @@ a version. The parameters list is a comma-separated list of one or more independ
 parameters followed by a semi-colon and the dependent parameter. The version is limited
 to 32 characters and uniquely identifies the lookup method(s) used with the specified
 parameters list. A complete rating template identifier is the parameters list followed
-by a period and the version (e.g., Stage;Flow.USGS-shifted or Count-Conduit_Gates,
-Opening-Conduit_Gates, Elev-Pool; Flow-Conduit_Gates.Normal).
+by a period and the version (e.g., ``Stage;Flow.USGS-shifted`` or ``Count-Conduit_Gates,
+Opening-Conduit_Gates, Elev-Pool; Flow-Conduit_Gates.Normal``).
 
 .. toctree::
     :maxdepth: 1

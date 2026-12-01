@@ -12,7 +12,7 @@ CWMS supports the following rating types:
     - Transitional Ratings
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 1
     :includehidden:
 
     Simple <simple-rating-type>

@@ -68,6 +68,8 @@ For example, the rounding specification 2233344332 indicates the following:
 For all values, no more than 2 decimal places should be displayed. Ratings downloaded from the
 National Weather Service NWIS ratings depot include rounding specifications for each parameter.
 
+See :ref:`USGS Standard Formatting <usgs-standard-formatting>` for more information.
+
 Description
 -----------
 
