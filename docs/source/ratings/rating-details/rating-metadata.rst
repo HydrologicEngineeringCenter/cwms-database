@@ -1,9 +1,9 @@
-.. _rating-information:
+.. _rating-metadata:
 
-Rating Information
-==================
+Rating Metadata
+===============
 
-Each rating contains the following information:
+Ratings have the following metadata:
 
 Effective Date
 --------------

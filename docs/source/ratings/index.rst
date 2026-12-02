@@ -25,5 +25,6 @@ Ratings Overview
     What is a Rating? <overview/index>
     Rating Templates <rating-templates/index>
     Rating Specifications <rating-specifications/index>
+    Ratings <rating-details/rating-curves-points>
     Rating Types <rating-types/index>
-
+    USGS Stream Ratings <usgs-stream-ratings/usgs-stream-ratings>

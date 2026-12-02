@@ -34,3 +34,9 @@ to address identification of these types of ratings.
 The most common rating in use consists of rating points. When some expertise on storing
 a rating curve as a formula is developed within the organization, a naming convention
 should be developed.
+
+.. toctree::
+    :maxdepth: 1
+
+    Rating Metadata <rating-metadata>
+    Time Series of Ratings <time-series-ratings>

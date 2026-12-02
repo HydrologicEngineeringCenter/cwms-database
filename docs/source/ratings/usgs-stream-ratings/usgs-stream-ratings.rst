@@ -54,3 +54,12 @@ and establishing ratings, the USGS has established a standard formatting to pres
 the accuracy and precision of their data.
 
 .. [1] Scott A. Olson and J.Michael Norris. “U.S. Geological Survey Streamgaging …from the National Streamflow Information Program,” https://doi.org/10.3133/fs20053131
+
+.. toctree::
+    :maxdepth: 1
+
+    USGS Standard Formatting <usgs-standard-formatting>
+    Rating Shift Data <rating-shift-data>
+    USGS Stream Measurements <usgs-stream-measurements>
+    Extensions <rating-extensions>
+    Additional Resources for USGS Stream Data <usgs-additional-resources>

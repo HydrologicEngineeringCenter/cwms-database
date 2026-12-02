@@ -16,7 +16,7 @@ CWMS supports the following rating types:
     :includehidden:
 
     Simple <simple-rating-type>
-    USGS <usgs-ratings/usgs-rating-type>
+    USGS <usgs-rating-type>
     Virtual <virtual-ratings/virtual-rating-type>
     Transitional <transitional-ratings/transitional-rating-type>
     Rating Formulas <formula-ratings/formula-rating-type>
