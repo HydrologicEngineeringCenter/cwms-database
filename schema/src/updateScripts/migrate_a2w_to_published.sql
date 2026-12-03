@@ -105,7 +105,7 @@ end;
 /
 
 create table a2w_migration_source tablespace cwms_20at_data as
-select kind, location_code, published_id, code, opening_source_obj
+select kind, location_code, 'PUBLISHED' as namespace, published_id, code, opening_source_obj
   from (
       select cast('TS' as varchar2(6)) as kind, location_code, cast('TS_ELEV' as varchar2(24)) as published_id, ts_code_elev as code, upper(trim(opening_source_obj)) as opening_source_obj from at_a2w_ts_codes_by_loc where ts_code_elev is not null
       union all select 'TS', location_code, 'TS_PRECIP',          ts_code_precip,          upper(trim(opening_source_obj)) from at_a2w_ts_codes_by_loc where ts_code_precip          is not null
@@ -146,17 +146,20 @@ prompt ==== 1a. What will happen to each mapping, by published ID and reason ===
 select kind, published_id, reason, count(*) as row_count
   from (
       select s.kind,
+             s.namespace,
              s.published_id,
              case
                 when s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ'
                    then 'skip: opening is an object reference (saved to backup)'
                 when s.kind = 'TS' and exists (select 1 from at_published_ts t
                                                 where t.location_code = s.location_code
+                                                  and t.namespace     = s.namespace
                                                   and t.published_id  = s.published_id
                                                   and t.ts_code       = s.code)
                    then 'skip: already migrated'
                 when s.kind = 'RATING' and exists (select 1 from at_published_rating r
                                                     where r.location_code    = s.location_code
+                                                      and r.namespace        = s.namespace
                                                       and r.published_id     = s.published_id
                                                       and r.rating_spec_code = s.code)
                    then 'skip: already migrated'
@@ -222,8 +225,8 @@ select o.location_code,
 log errors into err$_at_a2w_attributes ('&run_tag') reject limit unlimited;
 
 -- 2c. AT_PUBLISHED_TS (object-sourced openings excluded - see known gap above)
-insert into at_published_ts (location_code, published_id, ts_code)
-select s.location_code, s.published_id, s.code
+insert into at_published_ts (location_code, namespace, published_id, ts_code)
+select s.location_code, s.namespace,s.published_id, s.code
   from a2w_migration_source s
  where s.kind = 'TS'
    and not (s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ')
@@ -234,8 +237,8 @@ select s.location_code, s.published_id, s.code
 log errors into err$_at_published_ts ('&run_tag') reject limit unlimited;
 
 -- 2d. AT_PUBLISHED_RATING
-insert into at_published_rating (location_code, published_id, rating_spec_code)
-select s.location_code, s.published_id, s.code
+insert into at_published_rating (location_code, namespace, published_id, rating_spec_code)
+select s.location_code, s.namespace, s.published_id, s.code
   from a2w_migration_source s
  where s.kind = 'RATING'
    and not exists (select 1 from at_published_rating r
@@ -251,9 +254,10 @@ log errors into err$_at_published_rating ('&run_tag') reject limit unlimited;
 prompt
 prompt ==== 3a. Source rows vs rows now in the new tables, per published ID ====
 prompt (object-sourced openings are not counted; they are in A2W_OPENING_OBJ_BACKUP)
-select kind, published_id, count(*) as source_rows, sum(in_new_table) as in_new_table
+select kind, namespace, published_id, count(*) as source_rows, sum(in_new_table) as in_new_table
   from (
       select s.kind,
+             s.namespace,
              s.published_id,
              case
                 when s.kind = 'TS' and exists (select 1 from at_published_ts t
@@ -271,8 +275,8 @@ select kind, published_id, count(*) as source_rows, sum(in_new_table) as in_new_
         from a2w_migration_source s
        where not (s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ')
   )
- group by kind, published_id
- order by kind, published_id;
+ group by kind, namespace, published_id
+ order by kind, namespace, published_id;
 
 prompt
 prompt ==== 3b. Attribute rows: source vs AT_A2W_ATTRIBUTES ====

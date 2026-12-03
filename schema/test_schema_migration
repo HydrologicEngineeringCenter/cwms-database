@@ -1,0 +1,174 @@
+#!/bin/bash
+#==========================================================================================#
+# NOTES                                                                                    #
+#                                                                                          #
+#  This script verifies that executing the schema update and migration scripts for A2W     #
+#  (moving from using the AT_A2W_TS_CODES_BY_LOC table to the "published data" structure)  #
+#  results in a correct structure by comparing the data in the A2W views                   #
+#  (AV_A2W_TS_CODES_BY_LOC and AV_A2W_TS_CODES_BY_LOC2) before and after the update and    #
+#  migration.                                                                              #
+#                                                                                          #
+#  This verification is in addition to the unit tests that verify the correct structure    #
+#  for a database built from scratch within this repo branch.                              #
+#                                                                                          #
+#  Verification is performed using the following steps:                                    #
+#    1. Extracts base location data and child data from a source database for later use.   #
+#    2. Builds a dev database from the main branch (uses old A2W structures).              #
+#    3. Inserts the extracted base location and child data to the dev database.            #
+#    4. Exports all data from the AV_A2W_TS_CODES_BY_LOC and ..._LOC2 views.               #
+#    5. Creates the new A2W structures in the dev datbase and migrates data.               #
+#    6. Re-exports all data from the (now re-structured) A2W views.                        #
+#    7. Compares exported view data from before the restructure with that exported ater.   #
+#                                                                                          #
+#  If this script is run repeatedly, step 1 needs to be performed the first time only.     #
+#                                                                                          #
+#  Utility scripts used:                                                                   #
+#    1. extract_base_location (committed to repo). Used in step 1.                         #
+#    2. insert_table_data (committed to repo). Used in step 3.                             #
+#    3. create_published_schema (committed to repo in src/updateScripts). Used in step 5.  #
+#    4. migrate_a2w_to_published (committed to repo in src/updateScripts). Used in step 5. #
+#    5. this script (not committed to repo).                                               #
+#                                                                                          #
+#  If extracting base location data from a source database, set srcurl, srcusr, and srcpwd #
+#  to the source database URL, CWMS_20 user/proxy and password before running this script. #
+#                                                                                          #
+#  Set devurl, devusr, and devpwd to the dev databse URL, CWMS_20 user/proxy, and password #
+#  (the same database built by the "ant" command) before running this script.              #
+#                                                                                          #
+#  For each base location, the extracted data will be in the file <base_location>.out      # 
+#==========================================================================================#
+#
+export base_locations="appo bon luc"
+#
+#---------------------------------------------------------------------------------#
+# Extract base location + child data from source database. If running this script #
+# multiple times, the next line can be commented out after the first execution.   #
+#---------------------------------------------------------------------------------#
+# for f in $base_locations; do ((echo $srcurl; echo $srcusr; echo $srcpwd) | ./extract_base_location $f); done
+#
+#-------------------------------------------------#
+# build dev database with schema from main branch #
+#-------------------------------------------------#
+git stash && git checkout main && ant; git checkout feature/a2w_refactor_perrymanmd; git stash pop
+#
+#-------------------------------------------------------#
+# import data previously extracted from source database #
+#-------------------------------------------------------#
+for f in $base_locations; do ((echo $devurl; echo $devusr; echo $devpwd) | ./insert_table_data $f.out); done
+#
+#-----------------------------------------------------------------------------------------#
+# correct any incorrect NUM_TS_CODES values in AT_A2W_TS_CODES_BY_LOC and associated view #
+#-----------------------------------------------------------------------------------------#
+cat << END | sqlplus $devusr/$devpwd@$devurl
+set serveroutput on
+declare
+   l_location_ids str_tab_t;
+   l_office_ids   str_tab_t;
+   l_count1       number_tab_t;
+   l_count2       number_tab_t;
+begin
+   select location_id,
+          db_office_id,
+          num_ts_codes,
+          count(ts_code_elev) 
+          + count(ts_code_precip) 
+          + count(ts_code_stage) 
+          + count(ts_code_inflow) 
+          + count(ts_code_outflow) 
+          + count(ts_code_stor_flood) 
+          + count(ts_code_stor_drought) 
+          + count(ts_code_sur_release) 
+          + count(ts_code_elev_tw) 
+          + count(ts_code_stage_tw) 
+          + count(ts_code_rule_curve_elev) 
+          + count(ts_code_power_gen) 
+          + count(ts_code_temp_air) 
+          + count(ts_code_temp_water) 
+          + count(ts_code_do) 
+          + count(rating_code_elev_stor) 
+          + count(ts_code_cond) 
+          + count(ts_code_ph) 
+          + count(rating_code_elev_area) 
+          + count(rating_code_outlet_flow) 
+          + count(ts_code_opening) 
+          + count(ts_code_wind_dir) 
+          + count(ts_code_wind_speed) 
+          + count(ts_code_volt) 
+          + count(ts_code_pct_flood) 
+          + count(ts_code_pct_con) 
+          + count(ts_code_irrad) 
+          + count(ts_code_evap)
+     bulk collect
+     into l_location_ids,
+          l_office_ids,
+          l_count1,
+          l_count2
+     from at_a2w_ts_codes_by_loc
+    group by location_id,
+          db_office_id,
+          num_ts_codes;
+			  
+   for i in 1..l_location_ids.count loop
+      if l_count1(i) != l_count2(i) then
+         dbms_output.put_line('Updating NUM_TS_CODES from '
+                               ||l_count1(i)||' to '||l_count2(i)
+                               ||' for '
+                               ||l_office_ids(i)||'/'||l_location_ids(i));
+         update at_a2w_ts_codes_by_loc
+            set num_ts_codes = l_count2(i)
+          where location_id = l_location_ids(i)
+            and db_office_id = l_office_ids(i);
+      end if;
+   end loop;
+   commit;
+end;
+/
+quit
+END
+#
+#-----------------------------------------------------#
+# extract data from A2W views before schema migration #
+#-----------------------------------------------------#
+(echo set pages 100; \
+ echo set lines 1000; \
+ echo spool loc-1.out; \
+ echo "select * from av_a2w_ts_codes_by_loc order by 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37;"; \
+ echo quit) | sqlplus $devusr/$devpwd@$devurl
+(echo set pages 100; \
+ echo set lines 1000; \
+ echo spool loc2-1.out; \
+ echo "select * from av_a2w_ts_codes_by_loc2 order by 1, 2, 3, 4, 5, 6, 7, 8;"; \
+ echo quit) | sqlplus $devusr/$devpwd@$devurl
+#
+#------------------------------------------------------#
+# update the schema to use the new published structure #
+#------------------------------------------------------#
+pushd src/updateScripts
+sqlplus $devusr/$devpwd@$devurl @create_published_schema
+echo Y | sqlplus $devusr/$devpwd@$devurl @migrate_a2w_to_published
+popd
+#
+#----------------------------------------------------#
+# extract data from A2W views after schema migration #
+#----------------------------------------------------#
+(echo set pages 100; \
+ echo set lines 1000; \
+ echo spool loc-2.out; \
+ echo "select * from av_a2w_ts_codes_by_loc order by 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37;"; \
+ echo quit) | sqlplus $devusr/$devpwd@$devurl
+(echo set pages 100; \
+ echo set lines 1000; \
+ echo spool loc2-2.out; \
+ echo "select * from av_a2w_ts_codes_by_loc2 order by 1, 2, 3, 4, 5, 6, 7, 8;"; \
+ echo quit) | sqlplus $devusr/$devpwd@$devurl
+#
+#--------------------------------------------------------------------------------#
+# compare the data from the A2W views from before and after the schema migration #
+#--------------------------------------------------------------------------------#
+echo '*** Differences in AV_A2W_TS_CODES_BY_LOC before and after schema migration'
+wc -l loc-1.out loc-2.out
+diff loc-1.out loc-2.out
+echo '*** Differences in AV_A2W_TS_CODES_BY_LOC2 before and after schema migration'
+wc -l loc2-1.out loc2-2.out
+diff loc2-1.out loc2-2.out
+

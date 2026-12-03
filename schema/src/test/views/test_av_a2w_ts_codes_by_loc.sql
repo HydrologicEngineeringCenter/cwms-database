@@ -170,17 +170,12 @@ create or replace package body test_av_a2w_ts_codes_by_loc as
       insert into at_a2w_attributes (location_code, date_refreshed, notes, display_flag, lake_summary_tf, opening_source_obj)
       values (l_location_code, trunc(sysdate), 'unit test notes', 'T', 'F', 'TS');
 
-      insert into at_published_ts (location_code, published_id, ts_code)
-      values (l_location_code, 'TS_ELEV', cwms_ts.get_ts_code(c_ts_id_elev, c_office_id));
+      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_elev, c_office_id));
+      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'TS_STAGE', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_stage, c_office_id));
+      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'TS_INFLOW', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_inflow, c_office_id));
+      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'TS_OUTFLOW', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_outflow, c_office_id));
 
-      insert into at_published_ts (location_code, published_id, ts_code)
-      values (l_location_code, 'TS_STAGE', cwms_ts.get_ts_code(c_ts_id_stage, c_office_id));
-
-      insert into at_published_ts (location_code, published_id, ts_code)
-      values (l_location_code, 'TS_INFLOW', cwms_ts.get_ts_code(c_ts_id_inflow, c_office_id));
-
-      insert into at_published_rating (location_code, published_id, rating_spec_code)
-      values (l_location_code, 'RATING_ELEV_STOR', l_rating_spec_code);
+      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'RATING_ELEV_STOR', 'RATING', l_rating_spec_code);
 
       commit;
    end setup;
