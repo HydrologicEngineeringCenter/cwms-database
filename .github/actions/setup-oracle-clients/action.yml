@@ -23,7 +23,6 @@ runs:
         unzip -o instantclient-tools*.zip
         rm -f *.zip
         mv instantclient_*/* ./instantclient
-        ls -l instantclient/
         wget https://github.com/utPLSQL/utPLSQL-cli/releases/download/3.1.9/utPLSQL-cli.zip
         unzip utPLSQL-cli.zip
         rm utPLSQL-cli.zip
