@@ -1,9 +1,9 @@
-.. _rating-formulas:
+.. _expression-ratings:
 
-Rating Formulas
-===============
+Expression Ratings
+==================
 
-A formula-based rating specifies a mathematical expression that includes a variable
+An expression rating specifies a mathematical expression that includes a variable
 for each of the independent parameters, by position, to be used. The variable name for
 the first independent parameter is **I1**, the name for the second is **I2**, etc.
 Negated variables in the format **-I1**, **-I2**, etc. are allowed. (ARG1..ARGn, as
@@ -19,7 +19,7 @@ sensitive.
     :maxdepth: 1
     :hidden:
 
-    Rating Formula Example <formula-rating-examples>
+    Expression Rating Example <expression-rating-examples>
 
 Operators
 ---------

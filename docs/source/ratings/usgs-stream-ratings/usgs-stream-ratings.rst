@@ -61,5 +61,6 @@ the accuracy and precision of their data.
     USGS Standard Formatting <usgs-standard-formatting>
     Rating Shift Data <rating-shift-data>
     USGS Stream Measurements <usgs-stream-measurements>
-    Extensions <rating-extensions>
+    Rating Extensions <rating-extensions>
+    Rating Offsets <rating-offsets>
     Additional Resources for USGS Stream Data <usgs-additional-resources>
