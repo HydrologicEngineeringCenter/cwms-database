@@ -20,8 +20,8 @@ CREATE OR REPLACE FORCE VIEW AV_PUBLISHED_TS (
 SELECT
     tsi.db_office_id,
     tsi.location_id,
-    p.published_id,
-    p.namespace,
+    m.published_id,
+    m.namespace,
     p.public_name,
     p.base_parameter_code,
     tsi.parameter_id,
@@ -31,7 +31,7 @@ SELECT
 FROM
     at_published_ts m
 JOIN
-    cwms_published_id p ON m.published_id = p.published_id
+    cwms_published_id p ON  p.namespace = m.namespace AND p.published_id = m.published_id
 JOIN
     at_physical_location loc ON m.location_code = loc.location_code
 JOIN

@@ -88,11 +88,8 @@ create or replace package body test_av_published_ts as
 
       l_location_code := cwms_loc.get_location_code(c_office_id, c_location_id);
 
-      insert into at_published_ts (location_code, published_id, ts_code)
-      values (l_location_code, 'TS_ELEV', cwms_ts.get_ts_code(c_ts_id_elev, c_office_id));
-
-      insert into at_published_ts (location_code, published_id, ts_code)
-      values (l_location_code, 'TS_ELEV_TW', cwms_ts.get_ts_code(c_ts_id_elev_tw, c_office_id));
+      cwms_published.set_published_id_code(l_location_code, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_elev, c_office_id));
+      cwms_published.set_published_id_code(l_location_code, 'PUBLISHED', 'TS_ELEV_TW', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_elev_tw, c_office_id));
 
       commit;
    end setup;

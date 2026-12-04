@@ -43,23 +43,23 @@ as
    is
       l_location_code at_a2w_attributes.location_code%type;
 
-      -- AT_PUBLISHED_TS / AT_PUBLISHED_RATING hold one row per (location_code,
+      -- AT_PUBLISHED_TS / AT_PUBLISHED_RATING hold one row per (location_code, namespaece
       -- published_id) instead of one column per data type on the old wide table.
       -- Delete-then-insert-if-not-null reproduces the old "set the column to this
       -- value, or NULL to clear it" behavior for a single published slot.
+
+      -- the namespzce for this is always PUBLISHED
       procedure set_ts_mapping (
          p_published_id in cwms_published_id.published_id%type,
          p_ts_code      in at_published_ts.ts_code%type)
       is
       begin
-         delete from at_published_ts
-          where location_code = l_location_code
-            and published_id  = p_published_id;
-
-         if p_ts_code is not null then
-            insert into at_published_ts (location_code, published_id, ts_code)
-            values (l_location_code, p_published_id, p_ts_code);
-         end if;
+         cwms_published.set_published_id_code(
+            p_location_code => l_location_code,
+            p_namespace     => 'PUBLISHED',
+            p_published_id  => p_published_id,
+            p_object_type   => 'TIMESERIES',
+            p_object_code   => p_ts_code);
       end set_ts_mapping;
 
       procedure set_rating_mapping (
@@ -67,14 +67,12 @@ as
          p_rating_spec_code in at_published_rating.rating_spec_code%type)
       is
       begin
-         delete from at_published_rating
-          where location_code = l_location_code
-            and published_id  = p_published_id;
-
-         if p_rating_spec_code is not null then
-            insert into at_published_rating (location_code, published_id, rating_spec_code)
-            values (l_location_code, p_published_id, p_rating_spec_code);
-         end if;
+         cwms_published.set_published_id_code(
+            p_location_code => l_location_code,
+            p_namespace     => 'PUBLISHED',
+            p_published_id  => p_published_id,
+            p_object_type   => 'RATING',
+            p_object_code   => p_rating_spec_code);
       end set_rating_mapping;
    begin
       p_error_msg := null;

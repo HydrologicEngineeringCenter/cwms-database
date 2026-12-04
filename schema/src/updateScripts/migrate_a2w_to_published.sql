@@ -105,7 +105,7 @@ end;
 /
 
 create table a2w_migration_source tablespace cwms_20at_data as
-select kind, location_code, published_id, code, opening_source_obj
+select kind, location_code, 'PUBLISHED' as namespace, published_id, code, opening_source_obj
   from (
       select cast('TS' as varchar2(6)) as kind, location_code, cast('TS_ELEV' as varchar2(24)) as published_id, ts_code_elev as code, upper(trim(opening_source_obj)) as opening_source_obj from at_a2w_ts_codes_by_loc where ts_code_elev is not null
       union all select 'TS', location_code, 'TS_PRECIP',          ts_code_precip,          upper(trim(opening_source_obj)) from at_a2w_ts_codes_by_loc where ts_code_precip          is not null
@@ -146,17 +146,20 @@ prompt ==== 1a. What will happen to each mapping, by published ID and reason ===
 select kind, published_id, reason, count(*) as row_count
   from (
       select s.kind,
+             s.namespace,
              s.published_id,
              case
                 when s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ'
                    then 'skip: opening is an object reference (saved to backup)'
                 when s.kind = 'TS' and exists (select 1 from at_published_ts t
                                                 where t.location_code = s.location_code
+                                                  and t.namespace     = s.namespace
                                                   and t.published_id  = s.published_id
                                                   and t.ts_code       = s.code)
                    then 'skip: already migrated'
                 when s.kind = 'RATING' and exists (select 1 from at_published_rating r
                                                     where r.location_code    = s.location_code
+                                                      and r.namespace        = s.namespace
                                                       and r.published_id     = s.published_id
                                                       and r.rating_spec_code = s.code)
                    then 'skip: already migrated'
@@ -222,8 +225,8 @@ select o.location_code,
 log errors into err$_at_a2w_attributes ('&run_tag') reject limit unlimited;
 
 -- 2c. AT_PUBLISHED_TS (object-sourced openings excluded - see known gap above)
-insert into at_published_ts (location_code, published_id, ts_code)
-select s.location_code, s.published_id, s.code
+insert into at_published_ts (location_code, namespace, published_id, ts_code)
+select s.location_code, s.namespace,s.published_id, s.code
   from a2w_migration_source s
  where s.kind = 'TS'
    and not (s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ')
@@ -234,8 +237,8 @@ select s.location_code, s.published_id, s.code
 log errors into err$_at_published_ts ('&run_tag') reject limit unlimited;
 
 -- 2d. AT_PUBLISHED_RATING
-insert into at_published_rating (location_code, published_id, rating_spec_code)
-select s.location_code, s.published_id, s.code
+insert into at_published_rating (location_code, namespace, published_id, rating_spec_code)
+select s.location_code, s.namespace, s.published_id, s.code
   from a2w_migration_source s
  where s.kind = 'RATING'
    and not exists (select 1 from at_published_rating r
@@ -251,9 +254,10 @@ log errors into err$_at_published_rating ('&run_tag') reject limit unlimited;
 prompt
 prompt ==== 3a. Source rows vs rows now in the new tables, per published ID ====
 prompt (object-sourced openings are not counted; they are in A2W_OPENING_OBJ_BACKUP)
-select kind, published_id, count(*) as source_rows, sum(in_new_table) as in_new_table
+select kind, namespace, published_id, count(*) as source_rows, sum(in_new_table) as in_new_table
   from (
       select s.kind,
+             s.namespace,
              s.published_id,
              case
                 when s.kind = 'TS' and exists (select 1 from at_published_ts t
@@ -271,8 +275,8 @@ select kind, published_id, count(*) as source_rows, sum(in_new_table) as in_new_
         from a2w_migration_source s
        where not (s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ')
   )
- group by kind, published_id
- order by kind, published_id;
+ group by kind, namespace, published_id
+ order by kind, namespace, published_id;
 
 prompt
 prompt ==== 3b. Attribute rows: source vs AT_A2W_ATTRIBUTES ====
@@ -299,10 +303,50 @@ select ora_err_mesg$, location_code, published_id, rating_spec_code
 --------------------------------------------------------------------------------
 -- 4. Review, then COMMIT or ROLLBACK
 --------------------------------------------------------------------------------
+set serveroutput on
+set verify off
+prompt The following tables exist and can be dropped as appropriate.
+prompt (If A2W_OPENING_OBJ_BACKUP has more than 0 rows, do not drop it until the object-sourced opening codes have a home in the new schema)
 prompt
-prompt ==== Nothing has been committed. ====
-prompt Review sections 1 and 3, then run COMMIT or ROLLBACK.
-prompt SQL*Plus commits on a normal EXIT, so ROLLBACK first if you want to discard.
+declare
+   l_count binary_integer;
+   l_table_names str_tab_t := str_tab_t(
+      'A2W_MIGRATION_SOURCE',
+      'A2W_OPENING_OBJ_BACKUP',
+      'ERR$_AT_A2W_ATTRIBUTES',
+      'ERR$_AT_PUBLISHED_TS',
+      'ERR$_AT_PUBLISHED_RATING');
+begin
+   for i in 1..l_table_names.count loop
+      execute immediate 'select count(*) from '||l_table_names(i) into l_count;
+      dbms_output.put_line(chr(9)||'Table '||l_table_names(i)||':'||chr(9)||l_count||' rows.');
+   end loop;
+end;
+/
+prompt
+prompt ==== Nothing has been committed yet. ====
+prompt
+accept response prompt 'Review sections 1 and 3, then enter Y to commit and continue or any other response to rollback. > ' 
+whenever sqlerror exit failure rollback
+declare
+    v_resp varchar2(8) := '&response';
+begin
+    if v_resp in ('y', 'Y') then
+        null;
+    else
+        rollback;
+        raise_application_error(-20001, 'Rolling back and exiting script');
+    end if;
+    commit;
+end;
+/
+commit;
+prompt Continuing...
+prompt
+delete from at_clob where id in ('/VIEWDOCS/AV_A2W_TS_CODES_BY_LOC', '/VIEWDOCS/AV_A2W_TS_CODES_BY_LOC2');
+@../cwms/views/av_a2w_ts_codes_by_loc
+@../cwms/views/av_a2w_ts_codes_by_loc2
+quit
 
 -- After COMMIT or ROLLBACK, the work table and error logs can be dropped
 -- (each DROP commits, so do not run these before deciding):

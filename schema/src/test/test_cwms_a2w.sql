@@ -410,11 +410,8 @@ create or replace package body test_cwms_a2w as
    begin
       l_ts_code := cwms_ts.get_ts_code(c_ts_id_inflow, c_office_id);
 
-      insert into at_published_ts (location_code, published_id, ts_code)
-      values (cwms_loc.get_location_code(c_office_id, c_loc_clear1), 'TS_INFLOW', l_ts_code);
-
-      insert into at_published_ts (location_code, published_id, ts_code)
-      values (cwms_loc.get_location_code(c_office_id, c_loc_clear2), 'TS_OUTFLOW', l_ts_code);
+      cwms_published.set_published_id_code(cwms_loc.get_location_code(c_office_id, c_loc_clear1), 'PUBLISHED', 'TS_INFLOW', 'TIMESERIES', l_ts_code);
+      cwms_published.set_published_id_code(cwms_loc.get_location_code(c_office_id, c_loc_clear2), 'PUBLISHED', 'TS_OUTFLOW', 'TIMESERIES', l_ts_code);
       commit;
 
       cwms_a2w.p_clear_a2w_ts_code(p_ts_code => l_ts_code);
@@ -464,8 +461,7 @@ create or replace package body test_cwms_a2w as
       insert into at_a2w_attributes (location_code, date_refreshed, notes, display_flag)
       values (l_location_code, trunc(sysdate), 'before', 'T');
 
-      insert into at_published_ts (location_code, published_id, ts_code)
-      values (l_location_code, 'TS_ELEV', cwms_ts.get_ts_code(c_ts_id_elev, c_office_id));
+      cwms_published.set_published_id_code(l_location_code, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_elev, c_office_id));
       commit;
 
       cwms_a2w.p_set_a2w_num_tsids(
