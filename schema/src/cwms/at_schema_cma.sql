@@ -93,6 +93,9 @@ prompt create table at_a2w_ts_codes_by_loc
 prompt create table cwms_published_id
 @@cwms/tables/cwms_published_id.sql
 --
+prompt create table at_published_id
+@@cwms/tables/at_published_id.sql
+--
 prompt create table at_published_ts
 @@cwms/tables/at_published_ts.sql
 --

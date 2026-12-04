@@ -53,3 +53,5 @@ is
 
 end cwms_published;
 /
+
+show errors
