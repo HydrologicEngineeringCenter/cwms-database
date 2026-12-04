@@ -410,8 +410,8 @@ create or replace package body test_cwms_a2w as
    begin
       l_ts_code := cwms_ts.get_ts_code(c_ts_id_inflow, c_office_id);
 
-      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'TS_INFLOW', 'TIMESERIES', l_ts_code);
-      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'TS_OUTFLOW', 'TIMESERIES', l_ts_code);
+      cwms_published.set_published_id_code(cwms_loc.get_location_code(c_office_id, c_loc_clear1), 'PUBLISHED', 'TS_INFLOW', 'TIMESERIES', l_ts_code);
+      cwms_published.set_published_id_code(cwms_loc.get_location_code(c_office_id, c_loc_clear2), 'PUBLISHED', 'TS_OUTFLOW', 'TIMESERIES', l_ts_code);
       commit;
 
       cwms_a2w.p_clear_a2w_ts_code(p_ts_code => l_ts_code);

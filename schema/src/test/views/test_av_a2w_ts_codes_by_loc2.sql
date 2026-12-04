@@ -86,8 +86,8 @@ create or replace package body test_av_a2w_ts_codes_by_loc2 as
       insert into at_a2w_attributes (location_code, date_refreshed, display_flag)
       values (l_location_code, trunc(sysdate), 'T');
 
-      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_elev, c_office_id));
-      cwms_published.set_published_id_code(location_code, 'PUBLISHED', 'TS_SUR_RELEASE', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_sur_rel, c_office_id));
+      cwms_published.set_published_id_code(l_location_code, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_elev, c_office_id));
+      cwms_published.set_published_id_code(l_location_code, 'PUBLISHED', 'TS_SUR_RELEASE', 'TIMESERIES', cwms_ts.get_ts_code(c_ts_id_sur_rel, c_office_id));
 
       commit;
    end setup;

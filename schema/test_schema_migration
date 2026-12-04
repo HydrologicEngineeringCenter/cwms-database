@@ -49,7 +49,8 @@ export base_locations="appo bon luc"
 #-------------------------------------------------#
 # build dev database with schema from main branch #
 #-------------------------------------------------#
-git stash && git checkout main && ant; git checkout feature/a2w_refactor_perrymanmd; git stash pop
+export cur_branch=$(git branch | grep "*" | cut -f2- -d" ")
+git stash && git checkout main && ant; git checkout $cur_branch; git stash pop
 #
 #-------------------------------------------------------#
 # import data previously extracted from source database #
