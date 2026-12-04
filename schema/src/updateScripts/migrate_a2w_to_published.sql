@@ -225,8 +225,8 @@ select o.location_code,
 log errors into err$_at_a2w_attributes ('&run_tag') reject limit unlimited;
 
 -- 2c. AT_PUBLISHED_TS (object-sourced openings excluded - see known gap above)
-insert into at_published_ts (location_code, namespace, published_id, ts_code)
-select s.location_code, s.namespace,s.published_id, s.code
+insert into at_published_id(location_code, namespace, published_id, object_type, obj_code_ts)
+select s.location_code, s.namespace, s.published_id, 'TIMESERIES', s.code
   from a2w_migration_source s
  where s.kind = 'TS'
    and not (s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ')
@@ -235,10 +235,14 @@ select s.location_code, s.namespace,s.published_id, s.code
                       and t.published_id  = s.published_id
                       and t.ts_code       = s.code)
 log errors into err$_at_published_ts ('&run_tag') reject limit unlimited;
+insert into at_published_ts (location_code, namespace, published_id, ts_code)
+select location_code, namespace, published_id, object_code
+  from at_published_id
+ where object_type = 'TIMESERIES';
 
 -- 2d. AT_PUBLISHED_RATING
-insert into at_published_rating (location_code, namespace, published_id, rating_spec_code)
-select s.location_code, s.namespace, s.published_id, s.code
+insert into at_published_id(location_code, namespace, published_id, object_type, obj_code_rat)
+select s.location_code, s.namespace, s.published_id, 'RATING', s.code
   from a2w_migration_source s
  where s.kind = 'RATING'
    and not exists (select 1 from at_published_rating r
@@ -246,6 +250,10 @@ select s.location_code, s.namespace, s.published_id, s.code
                       and r.published_id     = s.published_id
                       and r.rating_spec_code = s.code)
 log errors into err$_at_published_rating ('&run_tag') reject limit unlimited;
+insert into at_published_rating (location_code, namespace, published_id, rating_spec_code)
+select location_code, namespace, published_id, object_code
+  from at_published_id
+ where object_type = 'RATING';
 
 --------------------------------------------------------------------------------
 -- 3. Reconciliation
