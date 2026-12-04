@@ -18,6 +18,23 @@ create or replace TRIGGER ST_A2W_ATTRIBUTES BEFORE DELETE OR INSERT OR UPDATE
              END IF;
            END;
 /
+@../cwms/tables/at_published_id
+create or replace TRIGGER ST_PUBLISHED_ID BEFORE DELETE OR INSERT OR UPDATE
+              ON AT_PUBLISHED_ID REFERENCING NEW AS NEW OLD AS OLD
+
+             DECLARE
+
+             l_priv   VARCHAR2 (16);
+             BEGIN
+             l_priv := NVL(SYS_CONTEXT ('CWMS_ENV', 'CWMS_PRIVILEGE'),''); 
+             IF (l_priv <> 'CAN_WRITE' AND user NOT IN ('SYS', 'CWMS_20', upper('builduser')))
+             THEN
+
+               CWMS_20.CWMS_ERR.RAISE('NO_WRITE_PRIVILEGE');
+
+             END IF;
+           END;
+/
 @../cwms/tables/at_published_ts
 create or replace TRIGGER ST_PUBLISHED_TS BEFORE DELETE OR INSERT OR UPDATE
               ON AT_PUBLISHED_TS REFERENCING NEW AS NEW OLD AS OLD
@@ -70,7 +87,10 @@ create or replace TRIGGER ST_PUBLISHED_LEVEL BEFORE DELETE OR INSERT OR UPDATE
            END;
 /
 @../cwms/views/av_a2w_attributes
+@../cwms/views/av_published_id
 @../cwms/views/av_published_ts
+@../cwms/cwms_published_pkg
+@../cwms/cwms_published_pkg_body
 @../cwms/cwms_a2w_pkg
 @../cwms/cwms_a2w_pkg_body
 @../cwms/cwms_loc_pkg_body
