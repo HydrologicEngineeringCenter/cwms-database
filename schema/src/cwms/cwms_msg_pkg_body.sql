@@ -862,7 +862,6 @@ begin
          end if;
       end loop;
    l_message := utl_i18n.escape_reference(l_message, 'us7ascii');
-   commit;
    if p_simple then
       l_final_msg := '<cwms_message type="Status">' || lf
          || '  <text>' || lf
