@@ -1,4 +1,6 @@
-# Time series display units
+=========================
+Time series display units
+=========================
 
 A time series can have a persistent preferred display unit for each unit system,
 `EN` and `SI`. The preference belongs to the time series and applies to every
@@ -43,7 +45,8 @@ lookups cannot select a time series preference and retain their behavior.
 Preferences survive data-only deletion and soft deletion/undeletion. Physical
 deletion of the time series removes its preferences through the foreign key.
 
-## Installation and validation
+Installation and validation
+===========================
 
 Fresh schema builds include `AT_TS_DISPLAY_UNITS`. For an existing schema at the
 current main revision, run
