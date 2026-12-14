@@ -59,8 +59,5 @@ the accuracy and precision of their data.
     :maxdepth: 1
 
     USGS Standard Formatting <usgs-standard-formatting>
-    Rating Shift Data <rating-shift-data>
     USGS Stream Measurements <usgs-stream-measurements>
-    Rating Extensions <rating-extensions>
-    Rating Offsets <rating-offsets>
     Additional Resources for USGS Stream Data <usgs-additional-resources>

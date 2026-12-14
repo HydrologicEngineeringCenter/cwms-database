@@ -14,7 +14,5 @@ Elev-Pool;Flow-Conduit_Gates.Normal.Production``).
     :maxdepth: 1
 
     Specification Identifiers <rating-specification-identifiers>
-    Effective Dates and Temporal Behavior <rating-specification-effective-dates>
-    Step vs. Distributed Behavior <rating-specification-temporal-behaviors>
     Specification Properties <rating-specification-properties>
     Rating Specification Version <rating-specification-version>

@@ -39,6 +39,10 @@ USGS Stream Ratings, which are discussed in :ref:`USGS Stream Ratings <usgs-stre
     Rating Templates <rating-templates/index>
     Rating Specifications <rating-specifications/index>
     Rating Types <rating-types/index>
+    Rating Shift Data <rating-shifts/rating-shift-data>
+    Rating Measurements <rating-measurements/rating-measurements>
+    Rating Extensions <rating-extensions/rating-extensions>
+    Rating Offsets <rating-offsets/rating-offsets>
     USGS Stream Ratings <usgs-stream-ratings/usgs-stream-ratings>
     External Representation <external-representation>
     API <cwms-db-ratings-api>

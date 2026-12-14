@@ -1,4 +1,4 @@
-.. _transitional-rating-type:
+.. _transitional-ratings:
 
 Transitional Ratings
 ====================
