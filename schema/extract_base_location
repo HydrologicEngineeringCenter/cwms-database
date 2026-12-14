@@ -217,6 +217,9 @@ def main(base_location_id):
             base_location_code = row[0]
         else:
             raise Exception(f"No such base location: {base_location_id}")
+        # retrieve the database schema version
+        cursor.execute("select version from av_db_change_log where application = 'CWMS' and apply_date = (select max(apply_date) from av_db_change_log where application = 'CWMS')")
+        schema_version = cursor.fetchone()[0]
         # retrieve rows that will be referenced below
         for sql in preliminary_sql_statements:
             extract_data(cursor, sql, str(base_location_code))
@@ -227,9 +230,11 @@ def main(base_location_id):
         conn.close()
         outfile_name = f"{base_location_id}.out"
         outfile = open(outfile_name, "w")
+        outfile.write(f"#\n# schema version = {schema_version}\n#\n")
         for table in tables:
             for row in table_rows[table]:
-                outfile.write(F"{row}\n")
+                outfile.write(f"{row}\n")
+        print(f"==> Schema version = {schema_version}")
         print(f"==> Data is in file {outfile_name}")
     except oracledb.Error as e:
         print(f"Error: {e}")
