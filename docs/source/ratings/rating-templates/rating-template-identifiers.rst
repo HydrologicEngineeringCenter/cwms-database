@@ -3,7 +3,7 @@
 Rating Template Identifiers
 ===========================
 
-A rating template identifier includes the independent and dependent parameters
+A **rating template identifier** includes the independent and dependent parameters
 and a text field to allow for creating unique templates.
 
 .. image:: /media/ratings/rating-template-id.png

@@ -3,7 +3,7 @@
 Rating Specifications
 =====================
 
-A rating specification specifies a location, a rating template, and a set of characteristics.
+A **rating specification** specifies a location, a rating template, and a set of characteristics.
 A version identifier labels the set of characteristics associated with the location and rating
 template. A complete rating specification identifier includes the CWMS location identifier,
 rating template identifier, and rating specification version separated by the period (.) character

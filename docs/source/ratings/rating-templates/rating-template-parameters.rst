@@ -3,7 +3,7 @@
 Rating Parameters
 =================
 
-Rating parameters are the same as parameters used in time series identifiers. Each has
+**Rating parameters** are the same as parameters used in time series identifiers. Each has
 a base parameter portion which is constrained to the list of valid CWMS base parameters
 and an optional sub-parameter portion which is unconstrained except for its maximum
 length of 32 characters. If a parameter includes a sub-parameter, the sub-parameter is
@@ -14,11 +14,11 @@ or ``Elev-Pool``.
 Parameter Order
 ---------------
 
-The parameter order matters when the curve has multiple independent parameters. The
+The **parameter order** matters when the curve has multiple independent parameters. The
 independent parameter closest to the dependent parameter is used on the y-axis when
 visually representing the rating within current CWMS applications.
 
-An example Rating Specification with the Rating Template in bold looks like:
+An example Rating Specification with the Rating Template looks like:
 
 ``Location.Opening,Elev;Flow.Linear.Step;USACE``
 

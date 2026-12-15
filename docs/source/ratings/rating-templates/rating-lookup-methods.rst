@@ -9,7 +9,7 @@ Only table ratings use the lookup contexts and methods.
 Parameter Lookup Contexts
 -------------------------
 
-The Lookup Contexts describe three cases for an independent parameter value in the
+The **lookup contexts** describe three cases for an independent parameter value in the
 context of a given table rating.
 
 .. table:: Parameter Lookup Contexts
@@ -31,7 +31,7 @@ context of a given table rating.
 Parameter Lookup Methods
 ------------------------
 
-Each rating template specifies three lookup methods for each independent parameter's
+Each rating template specifies three **lookup methods** for each independent parameter's
 lookup contexts. Not all methods are applicable to all contexts. Although CWMS ratings
 must be ordered from low to high independent parameter values, the lookup methods are
 more general, so PREVIOUS and LOWER will be synonymous with respect to CWMS ratings,
