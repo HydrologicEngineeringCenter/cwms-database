@@ -89,5 +89,3 @@ The following constants are supported.
     **PI** the ratio of a circle's circumference to its diameter
 
     **E** Euler's number - the bse of the natural logarithm
-
-

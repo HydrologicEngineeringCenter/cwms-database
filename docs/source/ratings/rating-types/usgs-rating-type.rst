@@ -11,4 +11,3 @@ the logarithmic interpolation between values in the base table.
 
 USGS-style stream ratings specify base rating lookup table, stage shift lookup
 table, and interpolation offset lookup table, and were introduced in CWMS 2.1.
-

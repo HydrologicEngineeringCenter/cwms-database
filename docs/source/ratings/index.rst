@@ -16,7 +16,7 @@ different times. Different locations experience changes to their physical charac
 especially for streams. For accuracy, stream gages' measurements are checked every 6 - 8 weeks
 or more often when and where necessary. For reservoirs however, the rating for its elevation
 and area may be updated every 10 years. There are also different types of ratings including
-USGS Stream Ratings, which are discussed in :ref:`USGS Stream Ratings <usgs-stream-ratings>`.
+USGS Stream Ratings, which are discussed in :ref:`ratings-types`.
 
 .. note::
     As of CWMS version 2.1, the CWMS Oracle database supports the

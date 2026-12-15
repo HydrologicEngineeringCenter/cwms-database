@@ -40,4 +40,3 @@ except for USGS Table Ratings. There can only be one dependent parameter.
     Expression Ratings <expression-ratings/expression-rating-type>
     Virtual Ratings <virtual-ratings/virtual-rating-type>
     Transitional Ratings <transitional-ratings/transitional-rating-type>
-

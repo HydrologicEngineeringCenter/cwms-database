@@ -23,4 +23,3 @@ Parameters used within a rating template do not have to exactly match the parame
 of the input data, although it is suggested for most simple applications.
 
 ``<Independent Parameter(s)>;<Dependent Parameter>.<Version>``
-

@@ -3,7 +3,7 @@
 Rating Curves or Rating Points
 ==============================
 
-Rating curves are used to associate dependent parameters with independent
+**Rating curves** are used to associate dependent parameters with independent
 parameters for the purpose of converting from what can be measured (independent
 value or values) to what can be derived from the measurements (dependent value).
 

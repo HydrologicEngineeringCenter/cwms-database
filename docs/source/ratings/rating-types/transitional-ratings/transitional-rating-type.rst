@@ -17,5 +17,6 @@ ratings and were introduced in CWMS 3.1.
 .. toctree::
     :maxdepth: 1
 
+    Transitional Rating Sources <transitional-rating-sources>
     Transitional Rating Selection Criteria <transitional-rating-selection-criteria>
-    Transitional Rating Examples
+

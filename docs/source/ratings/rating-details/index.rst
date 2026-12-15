@@ -1,1 +1,0 @@
-.. _ratings-examples:
