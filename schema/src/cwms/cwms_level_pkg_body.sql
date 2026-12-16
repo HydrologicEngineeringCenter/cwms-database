@@ -913,6 +913,8 @@ is
    l_date_str     varchar2(64);
    l_date_dummy   date;
    l_date_offset  dsinterval_unconstrained;
+   x_invalid_month_day exception;
+   pragma exception_init(x_invalid_month_day, -01839);
 begin
    l_date := cwms_util.change_timezone(p_date, 'UTC', p_tz);
    l_intvl := top_of_interval_on_or_before(p_rec, l_date, 'UTC');
@@ -955,11 +957,13 @@ begin
          l_yr := extract(year from l_date);
          l_mon := extract(month from l_date);
          l_date_offset := to_dsinterval('0 00:00:00');
-         for i in 1..4 loop
-            if i = 4 then
+         for i in 1..5 loop
+            if i = 5 then
                cwms_err.raise(
                   'ERROR',
-                  'Problem finding seasonal date nearest to '||top_of_interval_on_or_before(p_rec, l_date, 'UTC'));
+                  'Problem finding seasonal date nearest to '
+                     ||top_of_interval_on_or_before(p_rec, l_date, 'UTC')
+                     ||' from provided date '||l_date);
             end if;
             l_day  := extract(day from l_intvl);
             begin
@@ -988,16 +992,16 @@ begin
                --------------------------------------------------------------------------------
                with query as
                   (select distinct
-                         cast(l_intvl + calendar_offset + time_offset + l_date_offset as date) as date_time,
+                         cwms_util.GET_CLOSEST_VALID_DATE(cast(l_intvl + l_date_offset as date), calendar_offset) + time_offset as date_time,
                          value,
                          calendar_offset
                    from at_seasonal_location_level
                    where location_level_code = p_rec.location_level_code
-                      and cast(l_intvl + calendar_offset + time_offset  + l_date_offset as date) =
-                            (select min(cast(l_intvl + calendar_offset + time_offset + l_date_offset as date))
+                      and cwms_util.GET_CLOSEST_VALID_DATE(cast(l_intvl + l_date_offset as date), calendar_offset) + time_offset =
+                            (select min(cwms_util.GET_CLOSEST_VALID_DATE(cast(l_intvl + l_date_offset as date), calendar_offset) + time_offset)
                                from at_seasonal_location_level
                                where location_level_code = p_rec.location_level_code
-                                     and cast(l_intvl + calendar_offset + time_offset + l_date_offset as date) >= l_date)
+                                     and cwms_util.GET_CLOSEST_VALID_DATE(cast(l_intvl + l_date_offset as date), calendar_offset) + time_offset >= l_date)
                   )
                select date_time,
                       value
@@ -1040,16 +1044,16 @@ begin
                --------------------------------------------------------------------------------
                with query as
                   (select distinct
-                         cast(l_intvl + calendar_offset + time_offset + l_date_offset as date) as date_time,
+                         cwms_util.GET_CLOSEST_VALID_DATE(cast(l_intvl + l_date_offset as date), calendar_offset) + time_offset as date_time,
                          value,
                          calendar_offset
                    from at_seasonal_location_level
                    where location_level_code = p_rec.location_level_code
-                      and cast(l_intvl + calendar_offset + time_offset + l_date_offset as date) =
-                            (select max(cast(l_intvl + calendar_offset + time_offset + l_date_offset as date))
+                      and cwms_util.GET_CLOSEST_VALID_DATE(cast(l_intvl + l_date_offset as date), calendar_offset) + time_offset =
+                            (select max(cwms_util.GET_CLOSEST_VALID_DATE(cast(l_intvl + l_date_offset as date), calendar_offset) + time_offset)
                                from at_seasonal_location_level
                                where location_level_code = p_rec.location_level_code
-                                     and cast(l_intvl + calendar_offset + time_offset + l_date_offset as date) <= l_date)
+                                     and cwms_util.GET_CLOSEST_VALID_DATE(cast(l_intvl + l_date_offset as date), calendar_offset) + time_offset <= l_date)
                   )
                select date_time,
                       value
@@ -2033,7 +2037,7 @@ begin
             || 'in CREATE_LOCATION_LEVEL');
       when nvl(p_interval_months, 0) > 0 then
          l_calendar_interval := cwms_util.months_to_yminterval(p_interval_months);
-         l_minimum_bad_seasonal_date := cast(cast(p_interval_origin as timestamp) + l_calendar_interval as date);
+         l_minimum_bad_seasonal_date := cwms_util.GET_CLOSEST_VALID_DATE(p_interval_origin, l_calendar_interval);
       when nvl(p_interval_minutes, 0) > 0 then
          l_time_interval := cwms_util.minutes_to_dsinterval(p_interval_minutes);
          l_minimum_bad_seasonal_date := cast(cast(p_interval_origin as timestamp) + l_time_interval as date);
@@ -5581,6 +5585,7 @@ begin
                l_level_values(l_level_values.count) := l_combined_values_hash(l_date_str);
                l_date_str := l_combined_values_hash.next(l_date_str);
             end loop;
+            l_combined_values_hash.delete;
          end if;
       end if;
       -----------------------------------------------------------------------
@@ -6399,6 +6404,109 @@ begin
       p_level_precedence  => p_level_precedence);
    return l_level_values;
 end retrieve_loc_lvl_values3;
+--------------------------------------------------------------------------------
+-- FUNCTION retrieve_loc_lvl_values4
+--------------------------------------------------------------------------------
+function retrieve_loc_lvl_values4(
+   p_location_level_id       in  varchar2,
+   p_specified_times         in  ztsv_array default null,
+   p_start_time              in  timestamp default null,
+   p_end_time                in  timestamp default null,
+   p_level_units             in  varchar2,
+   p_attribute_id            in  varchar2 default null,
+   p_attribute_value         in  number   default null,
+   p_attribute_units         in  varchar2 default null,
+   p_timezone_id             in  varchar2 default 'UTC',
+   p_office_id               in  varchar2 default null,
+   p_level_precedence        in  varchar2 default 'VN')
+   return ztsv_array
+is
+   l_level_values          ztsv_array;
+   l_result_values         ztsv_array := ztsv_array();
+   l_min_date_utc          date;
+   l_max_date_utc          date;
+   l_level_id_parts        str_tab_t;
+   l_attr_id_parts         str_tab_t;
+begin
+   -- sanity checks
+   if p_location_level_id is null then
+      cwms_err.raise(
+         'ERROR',
+         'Location Level ID must not be null.');
+   end if;
+   if p_level_units is null then
+      cwms_err.raise(
+         'ERROR',
+         'Location Level units must not be null.');
+   end if;
+   if p_specified_times is not null then
+      retrieve_loc_lvl_values3(
+             p_level_values => l_level_values,
+             p_specified_times => p_specified_times,
+             p_location_level_id => p_location_level_id,
+             p_level_units => p_level_units,
+             p_attribute_id => p_attribute_id,
+             p_attribute_value => p_attribute_value,
+             p_attribute_units => p_attribute_units,
+             p_timezone_id => p_timezone_id,
+             p_office_id => p_office_id,
+             p_level_precedence => p_level_precedence
+      );
+      return l_level_values;
+   end if;
+   -- do retrieval for irregular level as ts
+   if p_start_time is null or p_end_time is null then
+      cwms_err.raise(
+         'ERROR',
+         'Location Level start and end timestamps must not be null.');
+   end if;
+   ---------------------------------------------------------
+   -- get the location level values the level breakpoints --
+   ---------------------------------------------------------
+   l_level_id_parts := cwms_util.split_text(p_location_level_id, '.');
+   if p_attribute_id is null then
+      l_attr_id_parts := str_tab_t(null, null, null);
+   else
+      l_attr_id_parts :=  cwms_util.split_text(p_attribute_id, '.');
+   end if;
+   l_min_date_utc := cwms_util.CHANGE_TIMEZONE(p_start_time, p_timezone_id, 'UTC');
+   -- set end date to just past desired end to include data at end time
+   l_max_date_utc := cwms_util.CHANGE_TIMEZONE(p_end_time + 1, p_timezone_id, 'UTC');
+   cwms_msg.log_db_message (cwms_msg.msg_level_basic,
+                            'Level: '||p_location_level_id||' Start Time: '||p_start_time);
+   cwms_msg.log_db_message (cwms_msg.msg_level_basic,
+                            'Level: '||p_location_level_id||' Min Time: '||l_min_date_utc);
+   cwms_msg.log_db_message (cwms_msg.msg_level_basic,
+                            'Level: '||p_location_level_id||' End Time: '||p_end_time);
+   cwms_msg.log_db_message (cwms_msg.msg_level_basic,
+                            'Level: '||p_location_level_id||' End Time||1: '||(p_end_time + 1));
+   cwms_msg.log_db_message (cwms_msg.msg_level_basic,
+                            'Level: '||p_location_level_id||' Max Time: '||l_max_date_utc);
+   retrieve_loc_lvl_values_utc(
+      p_level_values            => l_level_values,
+      p_location_id             => l_level_id_parts(1),
+      p_parameter_id            => l_level_id_parts(2),
+      p_parameter_type_id       => l_level_id_parts(3),
+      p_duration_id             => l_level_id_parts(4),
+      p_spec_level_id           => l_level_id_parts(5),
+      p_level_units             => p_level_units,
+      p_start_time_utc          => l_min_date_utc,
+      p_end_time_utc            => l_max_date_utc,
+      p_attribute_value         => p_attribute_value,
+      p_attribute_units         => p_attribute_units,
+      p_attribute_parameter_id  => l_attr_id_parts(1),
+      p_attribute_param_type_id => l_attr_id_parts(2),
+      p_attribute_duration_id   => l_attr_id_parts(3),
+      p_level_precedence        => p_level_precedence,
+      p_office_id               => p_office_id);
+   select ztsv_type(date_time, value, quality_code)
+      bulk collect
+   into l_result_values
+   from table(l_level_values)
+   where value is not null
+     and date_time <= l_max_date_utc;
+   return l_result_values;
+end retrieve_loc_lvl_values4;
 --------------------------------------------------------------------------------
 -- PROCEDURE retrieve_location_level_values
 --
@@ -16722,6 +16830,7 @@ begin
          end);
       l_date_str := l_dates.next(l_date_str);
    end loop;
+   l_dates.delete;
    --------------------------------------------------------------
    -- set the quality (interpolation) value of the first value --
    --------------------------------------------------------------

@@ -95,6 +95,8 @@ procedure test_lrts_id_input_formatting;
 procedure test_issue_79;
 --%test(CWMS database allowed storage of LRTS using the older identifier)
 procedure test_cwms_2378_PRTS_ID_allowed_as_LRTS_ID;
+--%test(GH-241 format null ts)
+procedure test_gh241_null_ts;
 
 procedure setup(p_options in varchar2 default null);
 procedure teardown;
@@ -10096,6 +10098,14 @@ begin
    end;   
       
 end test_cwms_2378_PRTS_ID_allowed_as_LRTS_ID;
+
+procedure test_gh241_null_ts
+is
+   l_ts_out varchar2(512);
+begin
+   l_ts_out := cwms_ts.format_lrts_input(null);
+   ut.expect(l_ts_out).to_be_null();
+end test_gh241_null_ts;
 
 end test_lrts_updates;
 /
