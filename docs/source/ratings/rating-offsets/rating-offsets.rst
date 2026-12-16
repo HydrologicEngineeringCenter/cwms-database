@@ -3,8 +3,8 @@
 Rating Offsets
 ==============
 
-A Rating Offset is an optional stage correction used in the logarithmic interpolation of
-a USGS-style rating. CWMS subtracts the offset from the stage being rated and from stage
+A **Rating Offset** is an optional stage correction used in the logarithmic interpolation
+of a USGS-style rating. CWMS subtracts the offset from the stage being rated and from stage
 being rated and from both stage values that bound the interpolation interval, then takes
 the base-10 logarithm of each adjusted stage.
 

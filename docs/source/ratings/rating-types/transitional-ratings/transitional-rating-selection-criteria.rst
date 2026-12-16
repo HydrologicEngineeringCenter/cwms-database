@@ -60,4 +60,4 @@ have higher precedence than any combination operator.
 Evaluations
 -----------
 
-Each evaluation is a formula as defined in :ref:`rating-formulas`.
+Each evaluation is a formula as defined in :ref:`expression-ratings`.

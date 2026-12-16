@@ -1,7 +1,7 @@
 .. _rating-formula-example:
 
-Rating Formula Example
-======================
+Expression Rating Example
+=========================
 
 Assume we need to use the formula :math:`Q = C_s L h_s \sqrt{2gh}` to compute the flow
 through submerged gates. Given the following definitions and independent parameters,

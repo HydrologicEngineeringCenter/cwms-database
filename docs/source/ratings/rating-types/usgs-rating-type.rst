@@ -3,8 +3,8 @@
 USGS-Style Stream Ratings
 =========================
 
-USGS-style stream ratings are comprised by a single stage/discharge lookup table
-which defines the base relationship, an optional lookup table of stage/shift
+**USGS-style stream ratings** are comprised by a single stage/discharge lookup
+table which defines the base relationship, an optional lookup table of stage/shift
 rating points which is used to alter the stage before performing the base lookup,
 and an optional lookup table of stage/offset rating points which is used to modify
 the logarithmic interpolation between values in the base table.

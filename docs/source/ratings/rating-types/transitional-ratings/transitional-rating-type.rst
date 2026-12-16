@@ -3,7 +3,7 @@
 Transitional Ratings
 ====================
 
-Transitional ratings are ratings that compare independent parameter values against
+**Transitional ratings** are ratings that compare independent parameter values against
 selection criteria and evaluate a formula associated with the selected case to
 determine the dependent parameter values.
 

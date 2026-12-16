@@ -3,7 +3,7 @@
 USGS Standard Formatting
 ========================
 
-The USGS Standard Formatting defines the number of significant figures for the precision
+The **USGS Standard Formatting** defines the number of significant figures for the precision
 of various types of measurements necessary for processing surface-water records. This set
 of standards have been determined by statistical analysis and also based on experience and
 commonly accepted precision. Although, you may also set your own formatting for the values

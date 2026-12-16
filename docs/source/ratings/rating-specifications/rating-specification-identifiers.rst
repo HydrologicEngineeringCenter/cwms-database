@@ -27,9 +27,7 @@ Rating Specification Use
 ------------------------
 
 Rating specifications apply a rating template at a particular location and define
-the interpolation or extrapolation behavior between curves. Please refer to the
-referenced Rating Editor User's manual for a detailed discussion of the rating
-specification.
+the interpolation or extrapolation behavior between curves.
 
 In general, when a rating specification references a rating template, the independent
 parameters are assumed to be associated with the dependent parameter location or the

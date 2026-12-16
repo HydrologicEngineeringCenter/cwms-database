@@ -32,7 +32,10 @@ Parameter Lookup Methods
 ------------------------
 
 Each rating template specifies three **lookup methods** for each independent parameter's
-lookup contexts. Not all methods are applicable to all contexts. Although CWMS ratings
+lookup contexts. A lookup method is configured for out of range low, in range, and out of
+range high.
+
+Not all methods are applicable to all contexts. Although CWMS ratings
 must be ordered from low to high independent parameter values, the lookup methods are
 more general, so PREVIOUS and LOWER will be synonymous with respect to CWMS ratings,
 but not for lookups in which the independent parameter values are ordered from high to

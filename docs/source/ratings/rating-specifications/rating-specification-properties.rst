@@ -8,34 +8,40 @@ A rating specification has the following properties:
 Source Agency
 -------------
 
-Specifies the agency, company, or organization that is the authoritative source for ratings
-associated with this rating specification.
+The **source agency** specifies the agency, company, or organization that is the authoritative
+source for ratings associated with this rating specification.
 
 Active Flag
 -----------
 
-If false, no ratings associated with this rating specification will be used to rate data. If false,
-ratings associated with this rating specification may be used, but note that individual ratings
-may also be specified as active or inactive.
+The **active flag** is a boolean that specifies whether the ratings with a rating specification
+is used to rate data. If false, no ratings associated with this rating specification will be
+used to rate data. If false, ratings associated with this rating specification may be used, but
+note that individual ratings may also be specified as active or inactive.
 
 Auto Update Flag
 ----------------
 
+The **auto update flag** is a boolean that specifies whether automated rating imports are used.
 If true, any automatic ratings update mechanism should load ratings associated with this rating
 specification into the database as soon as they are available.
 
 Auto Activate Flag
 ------------------
 
-If true, any automatically loaded ratings associated with this rating specification should be
-marked as active. If false, any automatically loaded ratings associated with this rating
-specification should be marked as inactive.
+The **auto activate flag** is a boolean that specifies whether automatically loaded ratings
+are marked as active or not. If true, any automatically loaded ratings associated with this
+rating specification should be marked as active. If false, any automatically loaded ratings
+associated with this rating specification should be marked as inactive.
 
 Auto Migrate Extension Flag
 ---------------------------
 
-If true, any automatically loaded ratings associated with this rating specification should have
-any rating extension present on the next most recent rating applied to the newly loaded rating.
+The **auto migrate extension flag** is a boolean that specifies whether extensions present
+in previous ratings are carried forward into newly loaded ratings via the automatic ratings
+mechanism. If true, any automatically loaded ratings associated with this rating specification
+should have any rating extension present on the next most recent rating applied to the newly
+loaded rating.
 
 Rounding Specifications
 -----------------------
@@ -73,4 +79,4 @@ See :ref:`USGS Standard Formatting <usgs-standard-formatting>` for more informat
 Description
 -----------
 
-Descriptive text about the rating specification, limited to 256 characters.
+The **description** is descriptive text about the rating specification, limited to 256 characters.

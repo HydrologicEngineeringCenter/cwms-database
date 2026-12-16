@@ -101,7 +101,7 @@ a single character in the database.
     | Unspecified  | U            | Quality is unspecified                           |
     +--------------+--------------+--------------------------------------------------+
 
-For applications such as the Rating Editor in applications such as REGI or CWMSVue,
+For applications such as the **Rating Editor** in applications such as REGI or CWMSVue,
 an Error Margin is rendered. The length of this bar is tied to the Quality set
 for the measurement data.
 
