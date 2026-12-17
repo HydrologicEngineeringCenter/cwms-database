@@ -1,5 +1,6 @@
 define cwms_schema = CWMS_20
 define cwms_dba_schema = CWMS_DBA
+@../cwms/tables/cwms_published_type
 @../cwms/tables/cwms_published_id
 @../cwms/tables/at_a2w_attributes
 create or replace TRIGGER ST_A2W_ATTRIBUTES BEFORE DELETE OR INSERT OR UPDATE

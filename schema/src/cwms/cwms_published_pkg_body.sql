@@ -8,11 +8,33 @@ create or replace package body cwms_published is
       p_object_code   in at_published_id.object_code%type)
    is
       l_is_virtual varchar2(1) := 'F';
+      l_valid_type varchar2(1) := 'F';
    begin
       delete_published_id_code(p_location_code, p_namespace, p_published_id, p_object_type);
 
       if p_object_code is null then
          return;
+      end if;
+
+      select 'T' 
+        into l_valid_type
+        from dual
+       where exists (select 1 from cwms_published_type where published_object_type = p_object_type);
+      
+      if l_valid_type = 'F' then
+         declare
+            l_types varchar2(23767);
+         begin
+            select listagg(published_object_type, ', ')
+              into l_types
+              from cwms_published_type;
+
+            cwms_err.raise(
+               'ERROR',
+               'Invalid object type: '
+               ||p_object_type
+               ||'. Must be one of: '||l_types);
+         end;
       end if;
 
       case p_object_type
@@ -43,9 +65,7 @@ create or replace package body cwms_published is
       else
          cwms_err.raise(
             'ERROR',
-            'Invalid object type: '
-            ||p_object_type
-            ||'. Must be ''TIMESERIES'', ''RATING'', or ''LOCATION_LEVEL''.');
+            'Unexpected object type: '||p_object_type);
       end case;
    end set_published_id_code;
 

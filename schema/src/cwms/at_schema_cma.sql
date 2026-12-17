@@ -16,6 +16,7 @@ DECLARE
                                'at_published_ts',
                                'at_published_id',
                                'cwms_published_id',
+                               'cwms_published_type',
                                'at_cma_error_log',
                                'at_data_dissem',
                                'cwms_cities_sp',
@@ -89,6 +90,9 @@ END;
 --
 prompt create table at_a2w_ts_codes_by_loc
 @@cwms/tables/at_a2w_ts_codes_by_loc.sql
+--
+prompt create table cwms_published_type
+@@cwms/tables/cwms_published_type.sql
 --
 prompt create table cwms_published_id
 @@cwms/tables/cwms_published_id.sql

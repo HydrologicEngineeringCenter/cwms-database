@@ -27,7 +27,7 @@
 #    2. insert_table_data (committed to repo). Used in step 3.                             #
 #    3. create_published_schema (committed to repo in src/updateScripts). Used in step 5.  #
 #    4. migrate_a2w_to_published (committed to repo in src/updateScripts). Used in step 5. #
-#    5. this script (not committed to repo).                                               #
+#    5. this script (committed to repo).                                                   #
 #                                                                                          #
 #  If extracting base location data from a source database, set srcurl, srcusr, and srcpwd #
 #  to the source database URL, CWMS_20 user/proxy and password before running this script. #
@@ -40,18 +40,21 @@
 #
 export base_locations="appo bon luc"
 #
+# STEP 1.
 #---------------------------------------------------------------------------------#
 # Extract base location + child data from source database. If running this script #
 # multiple times, the next line can be commented out after the first execution.   #
 #---------------------------------------------------------------------------------#
 # for f in $base_locations; do ((echo $srcurl; echo $srcusr; echo $srcpwd) | ./extract_base_location $f); done
 #
+# STEP 2.
 #-------------------------------------------------#
 # build dev database with schema from main branch #
 #-------------------------------------------------#
 export cur_branch=$(git branch | grep "*" | cut -f2- -d" ")
 git stash && git checkout main && ant; git checkout $cur_branch; git stash pop
 #
+# STEP 3.
 #-------------------------------------------------------#
 # import data previously extracted from source database #
 #-------------------------------------------------------#
@@ -127,9 +130,12 @@ end;
 quit
 END
 #
+# STEP 4.
 #-----------------------------------------------------#
 # extract data from A2W views before schema migration #
 #-----------------------------------------------------#
+echo '' > loc-1.out
+echo '' > loc2-1.out
 (echo set pages 100; \
  echo set lines 1000; \
  echo spool loc-1.out; \
@@ -141,6 +147,7 @@ END
  echo "select * from av_a2w_ts_codes_by_loc2 order by 1, 2, 3, 4, 5, 6, 7, 8;"; \
  echo quit) | sqlplus $devusr/$devpwd@$devurl
 #
+# STEP 5.
 #------------------------------------------------------#
 # update the schema to use the new published structure #
 #------------------------------------------------------#
@@ -149,9 +156,12 @@ sqlplus $devusr/$devpwd@$devurl @create_published_schema
 echo Y | sqlplus $devusr/$devpwd@$devurl @migrate_a2w_to_published
 popd
 #
+# STEP 6.
 #----------------------------------------------------#
 # extract data from A2W views after schema migration #
 #----------------------------------------------------#
+echo '' > loc-2.out
+echo '' > loc2-2.out
 (echo set pages 100; \
  echo set lines 1000; \
  echo spool loc-2.out; \
@@ -163,6 +173,7 @@ popd
  echo "select * from av_a2w_ts_codes_by_loc2 order by 1, 2, 3, 4, 5, 6, 7, 8;"; \
  echo quit) | sqlplus $devusr/$devpwd@$devurl
 #
+# STEP 7.
 #--------------------------------------------------------------------------------#
 # compare the data from the A2W views from before and after the schema migration #
 #--------------------------------------------------------------------------------#

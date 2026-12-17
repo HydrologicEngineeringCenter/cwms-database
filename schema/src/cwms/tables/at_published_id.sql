@@ -11,11 +11,11 @@ create table at_published_id(
    constraint at_published_id_pk      primary key (location_code, namespace, published_id, object_type),
    constraint at_published_id_fk_loc  foreign key (location_code) references at_physical_location (location_code),
    constraint at_published_id_fk_pub  foreign key (namespace, published_id) references cwms_published_id (namespace, published_id),
+   constraint at_published_id_fk_type foreign key (object_type)   references cwms_published_type (published_object_type),
    constraint at_published_id_fk_ts   foreign key (obj_code_ts)   references at_cwms_ts_spec (ts_code),
    constraint at_published_id_fk_rat  foreign key (obj_code_rat)  references at_rating_spec (rating_spec_code),
    constraint at_published_id_fk_lvl  foreign key (obj_code_lvl)  references at_location_level (location_level_code),
    constraint at_published_id_fk_vlvl foreign key (obj_code_vlvl) references at_virtual_location_level (location_level_code),
-   constraint at_published_id_ck_type check (object_type in ('TIMESERIES', 'RATING', 'LOCATION_LEVEL')),
    constraint at_published_id_ck_code check ((obj_code_ts   is not null and coalesce(obj_code_rat, obj_code_lvl, obj_code_vlvl) is null) or
                                              (obj_code_rat  is not null and coalesce(obj_code_ts,  obj_code_lvl, obj_code_vlvl) is null) or
                                              (obj_code_lvl  is not null and coalesce(obj_code_ts,  obj_code_rat, obj_code_vlvl) is null) or
@@ -26,7 +26,7 @@ comment on table  at_published_id is 'Maps locations and published identifiers t
 comment on column at_published_id.location_code is 'Foreign key to AT_PHYSICAL_LOCATION';
 comment on column at_published_id.namespace     is 'Foreign key to CWMS_PUBLISHED_ID';
 comment on column at_published_id.published_id  is 'Foreign key to CWMS_PUBLISHED_ID';
-comment on column at_published_id.object_type   is 'Type of object being mapped (''TIMESERIES'', ''RATING'', or ''LOCATION_LEVEL'')';
+comment on column at_published_id.object_type   is 'Type of object being mapped (constrained via CWMS_PUBLISHED_TYPE table)';
 comment on column at_published_id.obj_code_ts   is 'Foreign key to AT_CWMS_TS_SPEC';
 comment on column at_published_id.obj_code_rat  is 'Foreign key to AT_CWMS_RATING_SPEC';
 comment on column at_published_id.obj_code_lvl  is 'Foreign key to AT_LOCATION_LEVEL';
@@ -116,6 +116,8 @@ begin
                   'Virtual ocation level with code='||:new.obj_code_lvl);
          end;
       end if;
+      else
+         cwms_err.raise('ERROR', 'Unexpected object type: '||:new.object_type);
    end case;
    
    if l_obj_base_parameter_code != l_pub_base_parameter_code then
