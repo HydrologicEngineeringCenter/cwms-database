@@ -54,11 +54,10 @@ as
          p_ts_code      in at_published_id.object_code%type)
       is
       begin
-         cwms_published.set_published_id_code(
+         cwms_published.set_published_id_mapping(
             p_location_code => l_location_code,
             p_namespace     => 'PUBLISHED',
             p_published_id  => p_published_id,
-            p_object_type   => 'TIMESERIES',
             p_object_code   => p_ts_code);
       end set_ts_mapping;
 
@@ -67,11 +66,10 @@ as
          p_rating_spec_code in at_published_id.object_code%type)
       is
       begin
-         cwms_published.set_published_id_code(
+         cwms_published.set_published_id_mapping(
             p_location_code => l_location_code,
             p_namespace     => 'PUBLISHED',
             p_published_id  => p_published_id,
-            p_object_type   => 'RATING',
             p_object_code   => p_rating_spec_code);
       end set_rating_mapping;
    begin

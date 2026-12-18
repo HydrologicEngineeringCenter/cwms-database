@@ -38,6 +38,8 @@ create or replace TRIGGER ST_PUBLISHED_ID BEFORE DELETE OR INSERT OR UPDATE
 /
 @../cwms/views/av_a2w_attributes
 @../cwms/views/av_published_id
+@../cwms/types/published_id_t
+@../cwms/types/published_id_tab_t
 @../cwms/cwms_published_pkg
 @../cwms/cwms_published_pkg_body
 @../cwms/cwms_a2w_pkg

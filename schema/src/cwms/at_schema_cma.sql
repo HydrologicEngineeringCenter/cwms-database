@@ -50,14 +50,33 @@ DECLARE
                                'av_usace_dam_state',
                                'av_usace_dam_county'
 						  );
+
+	type_names   id_array_t
+		:= id_array_t ('published_id_tab_t',
+                               'published_id_t'
+						  );
 BEGIN
+	FOR i IN type_names.FIRST .. type_names.LAST
+	LOOP
+		BEGIN
+			EXECUTE IMMEDIATE
+				'drop type ' || type_names (i);
+
+			DBMS_OUTPUT.put_line ('Dropped type ' || type_names (i));
+		EXCEPTION
+			WHEN OTHERS
+			THEN
+				NULL;
+		END;
+	END LOOP;
+        --
 	FOR i IN view_names.FIRST .. view_names.LAST
 	LOOP
 		BEGIN
 			EXECUTE IMMEDIATE
 				'drop view ' || view_names (i);
 
-			DBMS_OUTPUT.put_line ('Dropped view ' || table_names (i));
+			DBMS_OUTPUT.put_line ('Dropped view ' || view_names (i));
 		EXCEPTION
 			WHEN OTHERS
 			THEN
@@ -205,6 +224,14 @@ prompt create view av_nation_sp
 prompt create view av_office_sp
 @@cwms/views/av_office_sp.sql
 --
+-- Create types
+--
+prompt create type published_id_t;
+@@cwms/types/published_id_t.sql
+@@cwms/types/published_id_t-body.sql
+--
+prompt create type published_id_tab_t;
+@@cwms/types/published_id_tab_t.sql
 --
 -- Insert Data
 --

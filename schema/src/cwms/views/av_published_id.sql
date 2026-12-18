@@ -68,9 +68,9 @@ select p.location_code,
    and bl.base_location_code = pl.base_location_code
    and o.office_code = bl.db_office_code
    and ts.ts_code (+) = p.object_code
-   and rs.rating_spec_code (+) = p.object_code
+   and (rs.rating_spec_code (+) = p.object_code and rs.aliased_item is null)
    and ll.location_level_code (+) = p.object_code
-   and vll.location_level_code (+) = p.object_code;
+   and (vll.location_level_code (+) = p.object_code and vll.aliased_item is null);
 
 grant select on av_published_id to cwms_user;
 create or replace public synonym cwms_v_published_id for av_published_id;
