@@ -78,14 +78,14 @@ create or replace force view av_a2w_ts_codes_by_loc
    ts_code_evap
 )
 as
-   -- Sourced from the normalized AT_PUBLISHED_TS / AT_PUBLISHED_RATING / AT_A2W_ATTRIBUTES
+   -- Sourced from the normalized AT_PUBLISHED_ID / AT_A2W_ATTRIBUTES
    -- tables (see at_published.sql, at_a2w_attributes.sql) instead of the retired wide
    -- AT_A2W_TS_CODES_BY_LOC columns, to preserve this view's shape for existing consumers
    -- (CDA's PublishedTimeSeriesDao, CMA reports) while the underlying schema is normalized.
    --
    -- Known behavior change vs. the old wide table: TS_CODE_OPENING here only ever holds a
    -- real TS Code. Rows where OPENING_SOURCE_OBJ = 'OBJ' (the opening value is an object
-   -- reference, not a TS Code) are not present in AT_PUBLISHED_TS - see the "known gap" note
+   -- reference, not a TS Code) are not present in AT_PUBLISHED_ID - see the "known gap" note
    -- in migrate_a2w_to_published.sql - so TS_CODE_OPENING will be NULL for those locations
    -- even though OPENING_SOURCE_OBJ = 'OBJ'.
    select l.location_id            ,
@@ -129,39 +129,43 @@ as
         , av_loc l
         , (select location_code,
                   count(*) as num_ts_codes,
-                  max(case when published_id = 'TS_ELEV' then ts_code end) as ts_code_elev,
-                  max(case when published_id = 'TS_PRECIP' then ts_code end) as ts_code_precip,
-                  max(case when published_id = 'TS_STAGE' then ts_code end) as ts_code_stage,
-                  max(case when published_id = 'TS_INFLOW' then ts_code end) as ts_code_inflow,
-                  max(case when published_id = 'TS_OUTFLOW' then ts_code end) as ts_code_outflow,
-                  max(case when published_id = 'TS_STOR_FLOOD' then ts_code end) as ts_code_stor_flood,
-                  max(case when published_id = 'TS_STOR_DROUGHT' then ts_code end) as ts_code_stor_drought,
-                  max(case when published_id = 'TS_SUR_RELEASE' then ts_code end) as ts_code_sur_release,
-                  max(case when published_id = 'TS_ELEV_TW' then ts_code end) as ts_code_elev_tw,
-                  max(case when published_id = 'TS_STAGE_TW' then ts_code end) as ts_code_stage_tw,
-                  max(case when published_id = 'TS_RULE_CURVE_ELEV' then ts_code end) as ts_code_rule_curve_elev,
-                  max(case when published_id = 'TS_POWER_GEN' then ts_code end) as ts_code_power_gen,
-                  max(case when published_id = 'TS_TEMP_AIR' then ts_code end) as ts_code_temp_air,
-                  max(case when published_id = 'TS_TEMP_WATER' then ts_code end) as ts_code_temp_water,
-                  max(case when published_id = 'TS_DO' then ts_code end) as ts_code_do,
-                  max(case when published_id = 'TS_PH' then ts_code end) as ts_code_ph,
-                  max(case when published_id = 'TS_COND' then ts_code end) as ts_code_cond,
-                  max(case when published_id = 'TS_OPENING' then ts_code end) as ts_code_opening,
-                  max(case when published_id = 'TS_WIND_DIR' then ts_code end) as ts_code_wind_dir,
-                  max(case when published_id = 'TS_WIND_SPEED' then ts_code end) as ts_code_wind_speed,
-                  max(case when published_id = 'TS_VOLT' then ts_code end) as ts_code_volt,
-                  max(case when published_id = 'TS_PCT_FLOOD' then ts_code end) as ts_code_pct_flood,
-                  max(case when published_id = 'TS_PCT_CON' then ts_code end) as ts_code_pct_con,
-                  max(case when published_id = 'TS_IRRAD' then ts_code end) as ts_code_irrad,
-                  max(case when published_id = 'TS_EVAP' then ts_code end) as ts_code_evap
-             from at_published_ts
+                  max(case when published_id = 'TS_ELEV' then object_code end) as ts_code_elev,
+                  max(case when published_id = 'TS_PRECIP' then object_code end) as ts_code_precip,
+                  max(case when published_id = 'TS_STAGE' then object_code end) as ts_code_stage,
+                  max(case when published_id = 'TS_INFLOW' then object_code end) as ts_code_inflow,
+                  max(case when published_id = 'TS_OUTFLOW' then object_code end) as ts_code_outflow,
+                  max(case when published_id = 'TS_STOR_FLOOD' then object_code end) as ts_code_stor_flood,
+                  max(case when published_id = 'TS_STOR_DROUGHT' then object_code end) as ts_code_stor_drought,
+                  max(case when published_id = 'TS_SUR_RELEASE' then object_code end) as ts_code_sur_release,
+                  max(case when published_id = 'TS_ELEV_TW' then object_code end) as ts_code_elev_tw,
+                  max(case when published_id = 'TS_STAGE_TW' then object_code end) as ts_code_stage_tw,
+                  max(case when published_id = 'TS_RULE_CURVE_ELEV' then object_code end) as ts_code_rule_curve_elev,
+                  max(case when published_id = 'TS_POWER_GEN' then object_code end) as ts_code_power_gen,
+                  max(case when published_id = 'TS_TEMP_AIR' then object_code end) as ts_code_temp_air,
+                  max(case when published_id = 'TS_TEMP_WATER' then object_code end) as ts_code_temp_water,
+                  max(case when published_id = 'TS_DO' then object_code end) as ts_code_do,
+                  max(case when published_id = 'TS_PH' then object_code end) as ts_code_ph,
+                  max(case when published_id = 'TS_COND' then object_code end) as ts_code_cond,
+                  max(case when published_id = 'TS_OPENING' then object_code end) as ts_code_opening,
+                  max(case when published_id = 'TS_WIND_DIR' then object_code end) as ts_code_wind_dir,
+                  max(case when published_id = 'TS_WIND_SPEED' then object_code end) as ts_code_wind_speed,
+                  max(case when published_id = 'TS_VOLT' then object_code end) as ts_code_volt,
+                  max(case when published_id = 'TS_PCT_FLOOD' then object_code end) as ts_code_pct_flood,
+                  max(case when published_id = 'TS_PCT_CON' then object_code end) as ts_code_pct_con,
+                  max(case when published_id = 'TS_IRRAD' then object_code end) as ts_code_irrad,
+                  max(case when published_id = 'TS_EVAP' then object_code end) as ts_code_evap
+             from at_published_id
+            where namespace = 'PUBLISHED'
+              and object_type = 'TIMESERIES'
             group by location_code
           ) ts
         , (select location_code,
-                  max(case when published_id = 'RATING_ELEV_STOR' then rating_spec_code end) as rating_code_elev_stor,
-                  max(case when published_id = 'RATING_ELEV_AREA' then rating_spec_code end) as rating_code_elev_area,
-                  max(case when published_id = 'RATING_OUTLET_FLOW' then rating_spec_code end) as rating_code_outlet_flow
-             from at_published_rating
+                  max(case when published_id = 'RATING_ELEV_STOR' then object_code end) as rating_code_elev_stor,
+                  max(case when published_id = 'RATING_ELEV_AREA' then object_code end) as rating_code_elev_area,
+                  max(case when published_id = 'RATING_OUTLET_FLOW' then object_code end) as rating_code_outlet_flow
+             from at_published_id
+            where namespace = 'PUBLISHED'
+              and object_type = 'RATING'
             group by location_code
           ) rt
     where attr.location_code = l.location_code

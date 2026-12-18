@@ -2,7 +2,7 @@ create or replace package cwms_a2w
 /**
  * Maintains the Access to Water (A2W) publication settings for a location:
  * AT_A2W_ATTRIBUTES (notes / display flag / lake summary flag / opening source)
- * and the AT_PUBLISHED_TS / AT_PUBLISHED_RATING mappings.
+ * and the AT_PUBLISHED_ID mappings.
  *
  * These procedures used to live only in CWMS_CMA. They were moved here because
  * CWMS_CMA depends on Oracle APEX and is not installed by the schema build, so

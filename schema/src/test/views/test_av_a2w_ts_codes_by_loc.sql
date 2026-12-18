@@ -17,7 +17,7 @@ create or replace package test_av_a2w_ts_codes_by_loc as
    procedure pivots_ts_codes_to_columns;
    --%test(Test that published rating codes are pivoted back into the correct wide columns)
    procedure pivots_rating_codes_to_columns;
-   --%test(Test that NUM_TS_CODES counts only AT_PUBLISHED_TS rows, not ratings)
+   --%test(Test that NUM_TS_CODES counts only TIMESERIES rows in AT_PUBLISHED_ID, not ratings)
    procedure counts_ts_codes_only;
    --%test(Test that attributes (notes/display_flag/lake_summary_tf/opening_source_obj) come from AT_A2W_ATTRIBUTES)
    procedure shows_attributes;
@@ -55,8 +55,7 @@ create or replace package body test_av_a2w_ts_codes_by_loc as
             and location_id = c_location_id
             and rownum = 1;
 
-         delete from at_published_ts where location_code = l_location_code;
-         delete from at_published_rating where location_code = l_location_code;
+         delete from at_published_id where location_code = l_location_code;
          delete from at_a2w_attributes where location_code = l_location_code;
       exception
          when no_data_found then null;
@@ -232,7 +231,7 @@ create or replace package body test_av_a2w_ts_codes_by_loc as
       is
       l_num_ts_codes number;
    begin
-      -- 3 AT_PUBLISHED_TS rows were set up (elev, stage, inflow); the 1 AT_PUBLISHED_RATING
+      -- 3 TIMESERIES rows were set up (elev, stage, inflow); the 1 RATING
       -- row must not be included in NUM_TS_CODES.
       select num_ts_codes
         into l_num_ts_codes

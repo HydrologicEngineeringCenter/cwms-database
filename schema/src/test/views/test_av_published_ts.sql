@@ -6,14 +6,14 @@
  */
 
 create or replace package test_av_published_ts as
-   --%suite(Test schema for av_published_ts)
+   --%suite(Test schema for time series in av_published_id)
    --%rollback(manual)
    --%afterall(teardown)
    --%beforeall(setup)
 
    procedure setup;
 
-   --%test(Test that an AT_PUBLISHED_TS row joins through to CWMS_PUBLISHED_ID and CWMS_V_TS_ID)
+   --%test(Test that an AT_PUBLISHED_ID row joins through to CWMS_PUBLISHED_ID and CWMS_V_TS_ID)
    procedure shows_published_ts_mapping;
    --%test(Test that PUBLISHED_ID distinguishes two published slots that share a base parameter)
    procedure distinguishes_same_base_parameter;
@@ -47,7 +47,7 @@ create or replace package body test_av_published_ts as
             and location_id = c_location_id
             and rownum = 1;
 
-         delete from at_published_ts where location_code = l_location_code;
+         delete from at_published_id where location_code = l_location_code;
       exception
          when no_data_found then null;
       end;
@@ -109,11 +109,12 @@ create or replace package body test_av_published_ts as
         from cwms_base_parameter
        where base_parameter_id = 'Elev';
 
-      select namespace, public_name, base_parameter_code, cwms_ts_id
+      select namespace, public_name, base_parameter_code, object_id
         into l_namespace, l_public_name, l_base_parameter_code, l_cwms_ts_id
-        from av_published_ts
+        from av_published_id
        where office_id = c_office_id
          and location_id = c_location_id
+         and object_type = 'TIMESERIES'
          and published_id = 'TS_ELEV';
 
       ut.expect(l_namespace).to_equal('PUBLISHED');
@@ -135,19 +136,21 @@ create or replace package body test_av_published_ts as
       -- which is exactly the bug this view previously had.
       select count(*)
         into l_count
-        from av_published_ts
+        from av_published_id
        where office_id = c_office_id
-         and location_id = c_location_id;
+         and location_id = c_location_id
+         and namespace = 'PUBLISHED'
+         and object_type = 'TIMESERIES';
 
       ut.expect(l_count).to_equal(2);
 
-      select ts_code into l_elev_ts_code
-        from av_published_ts
-       where office_id = c_office_id and location_id = c_location_id and published_id = 'TS_ELEV';
+      select object_code into l_elev_ts_code
+        from av_published_id
+       where office_id = c_office_id and location_id = c_location_id and namespace = 'PUBLISHED' and published_id = 'TS_ELEV';
 
-      select ts_code into l_elev_tw_ts_code
-        from av_published_ts
-       where office_id = c_office_id and location_id = c_location_id and published_id = 'TS_ELEV_TW';
+      select object_code into l_elev_tw_ts_code
+        from av_published_id
+       where office_id = c_office_id and location_id = c_location_id and namespace = 'PUBLISHED' and published_id = 'TS_ELEV_TW';
 
       ut.expect(l_elev_ts_code).not_to_equal(l_elev_tw_ts_code);
    end distinguishes_same_base_parameter;

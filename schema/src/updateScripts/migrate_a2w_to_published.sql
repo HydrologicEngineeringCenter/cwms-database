@@ -10,8 +10,7 @@
 -- at_published.sql and at_a2w_attributes.sql:
 --
 --   AT_A2W_ATTRIBUTES   - app-specific display/notes metadata, 1:1 by LOCATION_CODE
---   AT_PUBLISHED_TS     - one row per non-null TS_CODE_* column
---   AT_PUBLISHED_RATING - one row per non-null RATING_CODE_* column
+--   AT_PUBLISHED_ID     - one row per non-null TS_CODE_* or RATING_CODE_* column
 --
 -- How to run: in SQL*Plus or SQLcl, as (or with current_schema set to) the CWMS
 -- schema, while CMA is not in use. Run it standalone, not from inside a larger
@@ -34,8 +33,8 @@
 -- and each run tags its error-log rows with its own run tag.
 --
 -- Known gap: when OPENING_SOURCE_OBJ = OBJ, TS_CODE_OPENING holds an object
--- reference, not a TS_CODE, so it cannot go into AT_PUBLISHED_TS (it would fail
--- AT_PUBLISHED_TS_FK_TS / AT_PUBLISHED_TS_T01). OPENING_SOURCE_OBJ is kept on
+-- reference, not a TS_CODE, so it cannot go into AT_PUBLISHED_ID (it would fail
+-- foreign keys and triggers). OPENING_SOURCE_OBJ is kept on
 -- AT_A2W_ATTRIBUTES, and the object codes are saved to A2W_OPENING_OBJ_BACKUP so
 -- they survive the eventual drop of AT_A2W_TS_CODES_BY_LOC.
 --------------------------------------------------------------------------------
@@ -58,8 +57,7 @@ prompt Run tag for this migration: &run_tag
 -- error logging cannot record, so it is left out of ERR$_AT_A2W_ATTRIBUTES.
 begin
    for rec in (select 'AT_A2W_ATTRIBUTES' as table_name from dual
-               union all select 'AT_PUBLISHED_TS' from dual
-               union all select 'AT_PUBLISHED_RATING' from dual)
+               union all select 'AT_PUBLISHED_ID' from dual)
    loop
       begin
          dbms_errlog.create_error_log(
@@ -151,17 +149,19 @@ select kind, published_id, reason, count(*) as row_count
              case
                 when s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ'
                    then 'skip: opening is an object reference (saved to backup)'
-                when s.kind = 'TS' and exists (select 1 from at_published_ts t
+                when s.kind = 'TS' and exists (select 1 from at_published_id t
                                                 where t.location_code = s.location_code
+                                                  and t.object_type   = 'TIMESERIES'
                                                   and t.namespace     = s.namespace
                                                   and t.published_id  = s.published_id
-                                                  and t.ts_code       = s.code)
+                                                  and t.object_code   = s.code)
                    then 'skip: already migrated'
-                when s.kind = 'RATING' and exists (select 1 from at_published_rating r
+                when s.kind = 'RATING' and exists (select 1 from at_published_id r
                                                     where r.location_code    = s.location_code
+                                                      and r.object_type      = 'RATING'
                                                       and r.namespace        = s.namespace
                                                       and r.published_id     = s.published_id
-                                                      and r.rating_spec_code = s.code)
+                                                      and r.object_code      = s.code)
                    then 'skip: already migrated'
                 when p.published_id is null
                    then 'reject: published ID missing from CWMS_PUBLISHED_ID'
@@ -224,36 +224,32 @@ select o.location_code,
  where not exists (select 1 from at_a2w_attributes a where a.location_code = o.location_code)
 log errors into err$_at_a2w_attributes ('&run_tag') reject limit unlimited;
 
--- 2c. AT_PUBLISHED_TS (object-sourced openings excluded - see known gap above)
+-- 2c. AT_PUBLISHED_ID TIMESERIES (object-sourced openings excluded - see known gap above)
 insert into at_published_id(location_code, namespace, published_id, object_type, obj_code_ts)
 select s.location_code, s.namespace, s.published_id, 'TIMESERIES', s.code
   from a2w_migration_source s
  where s.kind = 'TS'
    and not (s.published_id = 'TS_OPENING' and nvl(s.opening_source_obj, 'TS') = 'OBJ')
-   and not exists (select 1 from at_published_ts t
+   and not exists (select 1 from at_published_id t
                     where t.location_code = s.location_code
-                      and t.published_id  = s.published_id
-                      and t.ts_code       = s.code)
-log errors into err$_at_published_ts ('&run_tag') reject limit unlimited;
-insert into at_published_ts (location_code, namespace, published_id, ts_code)
-select location_code, namespace, published_id, object_code
-  from at_published_id
- where object_type = 'TIMESERIES';
+                      and t.namespace = 'PUBLISHED'
+                      and t.object_type = 'TIMESERIES'
+                      and t.published_id = s.published_id
+                      and t.object_code = s.code)
+log errors into err$_at_published_id ('&run_tag') reject limit unlimited;
 
--- 2d. AT_PUBLISHED_RATING
+-- 2d. AT_PUBLISHED_ID RATING
 insert into at_published_id(location_code, namespace, published_id, object_type, obj_code_rat)
 select s.location_code, s.namespace, s.published_id, 'RATING', s.code
   from a2w_migration_source s
  where s.kind = 'RATING'
-   and not exists (select 1 from at_published_rating r
+   and not exists (select 1 from at_published_id r
                     where r.location_code    = s.location_code
-                      and r.published_id     = s.published_id
-                      and r.rating_spec_code = s.code)
-log errors into err$_at_published_rating ('&run_tag') reject limit unlimited;
-insert into at_published_rating (location_code, namespace, published_id, rating_spec_code)
-select location_code, namespace, published_id, object_code
-  from at_published_id
- where object_type = 'RATING';
+                      and r.namespace = 'PUBLISHED'
+                      and r.object_type = 'RATING'
+                      and r.published_id = s.published_id
+                      and r.object_code = s.code)
+log errors into err$_at_published_id ('&run_tag') reject limit unlimited;
 
 --------------------------------------------------------------------------------
 -- 3. Reconciliation
@@ -268,15 +264,19 @@ select kind, namespace, published_id, count(*) as source_rows, sum(in_new_table)
              s.namespace,
              s.published_id,
              case
-                when s.kind = 'TS' and exists (select 1 from at_published_ts t
+                when s.kind = 'TS' and exists (select 1 from at_published_id t
                                                 where t.location_code = s.location_code
-                                                  and t.published_id  = s.published_id
-                                                  and t.ts_code       = s.code)
+                                                  and t.namespace = 'PUBLISHED'
+                                                  and t.object_type = 'TIMESERIES'
+                                                  and t.published_id = s.published_id
+                                                  and t.object_code = s.code)
                    then 1
-                when s.kind = 'RATING' and exists (select 1 from at_published_rating r
-                                                    where r.location_code    = s.location_code
-                                                      and r.published_id     = s.published_id
-                                                      and r.rating_spec_code = s.code)
+                when s.kind = 'RATING' and exists (select 1 from at_published_id r
+                                                    where r.location_code  = s.location_code
+                                                      and r.namespace = 'PUBLISHED'
+                                                      and r.object_type = 'RATING'
+                                                      and r.published_id = s.published_id
+                                                      and r.object_code = s.code)
                    then 1
                 else 0
              end as in_new_table
@@ -300,12 +300,8 @@ select ora_err_mesg$, location_code, display_flag, lake_summary_tf, opening_sour
   from err$_at_a2w_attributes
  where ora_err_tag$ = '&run_tag';
 
-select ora_err_mesg$, location_code, published_id, ts_code
-  from err$_at_published_ts
- where ora_err_tag$ = '&run_tag';
-
-select ora_err_mesg$, location_code, published_id, rating_spec_code
-  from err$_at_published_rating
+select ora_err_mesg$, location_code, object_type, published_id, object_code
+  from err$_at_published_id
  where ora_err_tag$ = '&run_tag';
 
 --------------------------------------------------------------------------------
@@ -322,8 +318,7 @@ declare
       'A2W_MIGRATION_SOURCE',
       'A2W_OPENING_OBJ_BACKUP',
       'ERR$_AT_A2W_ATTRIBUTES',
-      'ERR$_AT_PUBLISHED_TS',
-      'ERR$_AT_PUBLISHED_RATING');
+      'ERR$_AT_PUBLISHED_ID');
 begin
    for i in 1..l_table_names.count loop
       execute immediate 'select count(*) from '||l_table_names(i) into l_count;

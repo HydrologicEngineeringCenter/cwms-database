@@ -203,8 +203,8 @@ begin
       -- published ratings --
       -----------------------
       delete
-        from at_published_rating
-       where rating_spec_code = p_rating_spec_code;
+        from at_published_id
+       where object_code = p_rating_spec_code;
       -----------------------
       -- remove from cache --
       -----------------------

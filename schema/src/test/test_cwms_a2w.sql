@@ -19,9 +19,9 @@ create or replace package test_cwms_a2w as
 
    procedure setup;
 
-   --%test(Test that p_load_a2w_by_location creates AT_A2W_ATTRIBUTES/AT_PUBLISHED_TS/AT_PUBLISHED_RATING rows, and that a second call replaces them)
+   --%test(Test that p_load_a2w_by_location creates AT_A2W_ATTRIBUTES/AT_PUBLISHED_ID rows, and that a second call replaces them)
    procedure load_creates_and_updates_mappings;
-   --%test(Test that p_load_a2w_by_location does not insert TS_CODE_OPENING into AT_PUBLISHED_TS when OPENING_SOURCE_OBJ = OBJ)
+   --%test(Test that p_load_a2w_by_location does not insert TS_CODE_OPENING into AT_PUBLISHED_ID when OPENING_SOURCE_OBJ = OBJ)
    procedure load_skips_obj_sourced_opening;
    --%test(Test that p_load_a2w_by_location reports a base-parameter mismatch via p_error_msg instead of raising)
    procedure load_reports_base_parameter_mismatch;
@@ -253,7 +253,7 @@ create or replace package body test_cwms_a2w as
          p_replace_base   => 'T');
       ut.expect(l_errors).to_be_null;
 
-      -- one bare target location per scenario (no TS IDs of their own - AT_PUBLISHED_TS
+      -- one bare target location per scenario (no TS IDs of their own - AT_PUBLISHED_ID
       -- only requires the ts_code to exist somewhere, not that it belongs to this location)
       cwms_loc.store_location(p_location_id => c_loc_load, p_active => 'T', p_db_office_id => c_office_id);
       cwms_loc.store_location(p_location_id => c_loc_opening, p_active => 'T', p_db_office_id => c_office_id);
@@ -308,12 +308,12 @@ create or replace package body test_cwms_a2w as
       ut.expect(l_notes).to_equal('initial notes');
       ut.expect(l_display_flag).to_equal('T');
 
-      select ts_code into l_mapped_code
-        from at_published_ts where location_code = l_location_code and published_id = 'TS_ELEV';
+      select object_code into l_mapped_code
+        from at_published_id where location_code = l_location_code and namespace = 'PUBLISHED' and object_type = 'TIMESERIES' and published_id = 'TS_ELEV';
       ut.expect(l_mapped_code).to_equal(l_ts_code_elev);
 
-      select rating_spec_code into l_mapped_code
-        from at_published_rating where location_code = l_location_code and published_id = 'RATING_ELEV_STOR';
+      select object_code into l_mapped_code
+        from at_published_id where location_code = l_location_code and namespace = 'PUBLISHED' and object_type = 'RATING' and published_id = 'RATING_ELEV_STOR';
       ut.expect(l_mapped_code).to_equal(l_rating_spec_code);
 
       ------------------------------------------------------------------
@@ -337,15 +337,15 @@ create or replace package body test_cwms_a2w as
       ut.expect(l_display_flag).to_equal('F');
 
       select count(*) into l_count
-        from at_published_ts where location_code = l_location_code and published_id = 'TS_ELEV';
+        from at_published_id where location_code = l_location_code and namespace = 'PUBLISHED' and object_type = 'TIMESERIES' and published_id = 'TS_ELEV';
       ut.expect(l_count).to_equal(0);
 
-      select ts_code into l_mapped_code
-        from at_published_ts where location_code = l_location_code and published_id = 'TS_STAGE';
+      select object_code into l_mapped_code
+        from at_published_id where location_code = l_location_code and namespace = 'PUBLISHED' and object_type = 'TIMESERIES' and published_id = 'TS_STAGE';
       ut.expect(l_mapped_code).to_equal(l_ts_code_stage);
 
       select count(*) into l_count
-        from at_published_rating where location_code = l_location_code and published_id = 'RATING_ELEV_STOR';
+        from at_published_id where location_code = l_location_code and namespace = 'PUBLISHED' and object_type = 'RATING' and published_id = 'RATING_ELEV_STOR';
       ut.expect(l_count).to_equal(0);
    end load_creates_and_updates_mappings;
    --------------------------------------------------------------------------------
@@ -372,7 +372,7 @@ create or replace package body test_cwms_a2w as
       ut.expect(l_error_msg).to_be_null;
 
       select count(*) into l_count
-        from at_published_ts where location_code = l_location_code and published_id = 'TS_OPENING';
+        from at_published_id where location_code = l_location_code and namespace = 'PUBLISHED' and object_type = 'TIMESERIES' and published_id = 'TS_OPENING';
       ut.expect(l_count).to_equal(0);
 
       select opening_source_obj into l_opening_source_obj
@@ -417,7 +417,7 @@ create or replace package body test_cwms_a2w as
       cwms_a2w.p_clear_a2w_ts_code(p_ts_code => l_ts_code);
       commit;
 
-      select count(*) into l_count from at_published_ts where ts_code = l_ts_code;
+      select count(*) into l_count from at_published_id where object_code = l_ts_code;
       ut.expect(l_count).to_equal(0);
    end clear_ts_code_removes_all_mappings;
    --------------------------------------------------------------------------------

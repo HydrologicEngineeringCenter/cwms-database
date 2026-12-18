@@ -41,15 +41,9 @@ create or replace package body cwms_published is
       when 'TIMESERIES' then
          insert into at_published_id(location_code, namespace, published_id, object_type, obj_code_ts)
          values(p_location_code, p_namespace, p_published_id, p_object_type, p_object_code);
-
-         insert into at_published_ts (location_code, namespace, published_id, ts_code)
-         values(p_location_code, p_namespace, p_published_id, p_object_code);
       when 'RATING' then
          insert into at_published_id(location_code, namespace, published_id, object_type, obj_code_rat)
          values(p_location_code, p_namespace, p_published_id, p_object_type, p_object_code);
-
-         insert into at_published_rating (location_code, namespace, published_id, rating_spec_code)
-         values(p_location_code, p_namespace, p_published_id, p_object_code);   
       when 'LOCATION_LEVEL' then
          select 'T' 
            into l_is_virtual

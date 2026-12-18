@@ -47,7 +47,7 @@ create or replace package body test_av_a2w_ts_codes_by_loc2 as
             and location_id = c_location_id
             and rownum = 1;
 
-         delete from at_published_ts where location_code = l_location_code;
+         delete from at_published_id where location_code = l_location_code;
          delete from at_a2w_attributes where location_code = l_location_code;
       exception
          when no_data_found then null;

@@ -43,7 +43,7 @@ as
    is
       l_location_code at_a2w_attributes.location_code%type;
 
-      -- AT_PUBLISHED_TS / AT_PUBLISHED_RATING hold one row per (location_code, namespaece
+      -- AT_PUBLISHED_ID holds one row per (location_code, namespaece, object_type,
       -- published_id) instead of one column per data type on the old wide table.
       -- Delete-then-insert-if-not-null reproduces the old "set the column to this
       -- value, or NULL to clear it" behavior for a single published slot.
@@ -51,7 +51,7 @@ as
       -- the namespzce for this is always PUBLISHED
       procedure set_ts_mapping (
          p_published_id in cwms_published_id.published_id%type,
-         p_ts_code      in at_published_ts.ts_code%type)
+         p_ts_code      in at_published_id.object_code%type)
       is
       begin
          cwms_published.set_published_id_code(
@@ -64,7 +64,7 @@ as
 
       procedure set_rating_mapping (
          p_published_id     in cwms_published_id.published_id%type,
-         p_rating_spec_code in at_published_rating.rating_spec_code%type)
+         p_rating_spec_code in at_published_id.object_code%type)
       is
       begin
          cwms_published.set_published_id_code(
@@ -85,7 +85,7 @@ as
          and db_office_id = p_db_office_id;
 
       -- p_num_ts_codes is accepted for backward compatibility with existing callers but
-      -- is not stored: AV_A2W_TS_CODES_BY_LOC derives NUM_TS_CODES from AT_PUBLISHED_TS.
+      -- is not stored: AV_A2W_TS_CODES_BY_LOC derives NUM_TS_CODES from AT_PUBLISHED_ID.
       merge into at_a2w_attributes tgt
       using (select l_location_code as location_code from dual) src
          on (tgt.location_code = src.location_code)
@@ -126,7 +126,7 @@ as
 
       -- TS_CODE_OPENING is only a real TS code when OPENING_SOURCE_OBJ = TS. When it is
       -- OBJ the value is an object reference, not a TS code, and must not go into
-      -- AT_PUBLISHED_TS (it would fail AT_PUBLISHED_TS_FK_TS / AT_PUBLISHED_TS_T01).
+      -- AT_PUBLISHED_ID (it would fail foreign keys and trigger).
       -- The OBJ case has no destination in the new schema yet, so it is preserved only
       -- through OPENING_SOURCE_OBJ on AT_A2W_ATTRIBUTES.
       if nvl(p_opening_source_obj, 'TS') != 'OBJ' then
@@ -148,8 +148,8 @@ as
    is
    begin
       -- One DELETE on ts_code removes it from whichever published slot(s) it occupied.
-      delete from at_published_ts
-       where ts_code = p_ts_code;
+      delete from at_published_id
+       where object_code = p_ts_code;
 
       for rec in (select distinct location_code, db_office_id
                     from av_cwms_ts_id

@@ -15,7 +15,7 @@ insert into at_clob values (cwms_seq.nextval, 53, '/VIEWDOCS/AV_A2W_TS_CODES_BY_
  * @field db_office_id            The DB Office of the location and TS Code
 /*
 ');
--- Sourced from AT_PUBLISHED_TS / CWMS_PUBLISHED_ID / AT_A2W_ATTRIBUTES instead of the
+-- Sourced from AT_PUBLISHED_ID / CWMS_PUBLISHED_ID / AT_A2W_ATTRIBUTES instead of the
 -- retired wide AT_A2W_TS_CODES_BY_LOC columns, to preserve this view's shape (and, in
 -- particular, its TS_TYPE label strings, which existing consumers such as CDA's
 -- PublishedTimeSeriesDao key off of) while the underlying schema is normalized.
@@ -24,7 +24,8 @@ insert into at_clob values (cwms_seq.nextval, 53, '/VIEWDOCS/AV_A2W_TS_CODES_BY_
 CREATE OR REPLACE FORCE VIEW "CWMS_20"."AV_A2W_TS_CODES_BY_LOC2" ("TS_CODE", "LOCATION_CODE", "LOCATION_ID", "TS_TYPE", "CWMS_TS_ID", "UNIT_ID", "BASE_PARAMETER_ID", "DB_OFFICE_ID") AS
   SELECT pts.ts_code, pts.location_code, l.location_id, pts.ts_type, tsi.cwms_ts_id, tsi.unit_id, tsi.base_parameter_id, tsi.db_Office_id
   FROM (
-        SELECT ts_code, location_code,
+        SELECT object_code as ts_code, 
+               location_code,
                CASE published_id
                   WHEN 'TS_ELEV'             THEN 'ELEV'
                   WHEN 'TS_PRECIP'           THEN 'PRECIP'
@@ -52,7 +53,9 @@ CREATE OR REPLACE FORCE VIEW "CWMS_20"."AV_A2W_TS_CODES_BY_LOC2" ("TS_CODE", "LO
                   WHEN 'TS_IRRAD'            THEN 'IRRADIANCE'
                   WHEN 'TS_EVAP'             THEN 'EVAPORATION'
                END ts_type
-          FROM at_published_ts
+          FROM at_published_id
+          WHERE NAMESPACE = 'PUBLISHED'
+            AND OBJECT_TYPE = 'TIMESERIES'
        ) pts
       , at_a2w_attributes attr
       , cwms_v_ts_id tsi
