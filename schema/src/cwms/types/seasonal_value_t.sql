@@ -10,8 +10,8 @@ create type seasonal_value_t
  * @member value          The value at the specified offset into the interval
  */
 is object (
-   offset_months  number,
-   offset_minutes number,
+   offset_months  integer,
+   offset_minutes integer,
    value          number,
    /**
     * Constructs a seasonal_value_t object from Oracle interval types instead of integer types
