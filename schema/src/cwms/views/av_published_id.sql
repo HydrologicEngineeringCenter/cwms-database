@@ -75,4 +75,239 @@ select p.location_code,
 grant select on av_published_id to cwms_user;
 create or replace public synonym cwms_v_published_id for av_published_id;
 
+create or replace trigger av_published_id_t01
+   instead of insert
+   on av_published_id
+   for each row
+declare
+   l_location_code av_published_id.location_code%type;
+   l_object_code   av_published_id.object_code%type;
+   l_object_type   av_published_id.object_type%type;
+   c_allowable     constant varchar2(32767) := chr(10)||
+                      'Allowable/Required values for insert into CWMS_V_PUBLISHED_ID are:'
+                      ||chr(10)||'   location_code or office_id/location_id,'
+                      ||chr(10)||'   namespace,'
+                      ||chr(10)||'   published_id,'
+                      ||chr(10)||'   object_code or object_id';
+begin
+   --------------------------------
+   -- handle unsupported updates --
+   --------------------------------
+   if :new.base_parameter_code is not null or :new.base_parameter_id is not null then
+      raise_application_error(
+         -20998,
+         'ERROR: Base parameter code or ID specified on insert'||c_allowable);
+   end if;
+   if :new.public_name is not null then
+      raise_application_error(
+         -20998,
+         'ERROR: Public name specified on insert'||c_allowable);
+   end if;
+   ----------------------------
+   -- handle text parameters --
+   ----------------------------
+   if :new.namespace is null then
+      raise_application_error(
+         -20998,
+         'ERROR: Namespace not specified on insert.'||c_allowable);
+   end if;
+   if :new.published_id is null then
+      raise_application_error(
+         -20998,
+         'ERROR: Published ID not specified on insert.'||c_allowable);
+   end if;
+   --------------------------
+   -- handle location code --
+   --------------------------
+   if :new.location_code is null then
+      if :new.office_id is null or :new.location_id is null then
+         raise_application_error(
+            -20998,
+            'ERROR: Location not specified on insert.'||c_allowable);
+      end if;
+      select distinct
+             location_code
+        into l_location_code
+        from av_loc
+       where db_office_id = upper(trim(:new.office_id))
+         and upper(location_id) = upper(trim(:new.office_id));
+   else
+      if :new.office_id is not null or :new.location_id is not null then
+         raise_application_error(
+            -20998,
+            'ERROR: Location over-specified on insert.'||c_allowable);
+      end if;
+      l_location_code := :new.location_code;
+   end if;
+   ------------------------
+   -- handle object code --
+   ------------------------
+   if :new.object_code is null then
+      if :new.object_id is null then
+         raise_application_error(
+            -20998,
+            'ERROR: Published object not specified on insert.'||c_allowable);
+      end if;
+      select id_type
+        into l_object_type
+        from cwms_published_id
+       where published_id = upper(trim(:new.published_id))
+         and namespace = upper(trim(:new.namespace));
 
+      case l_object_type
+      when 'TIMESERIES' then
+         select ts_code
+           into l_object_code
+           from at_cwms_ts_id
+          where location_code = l_location_code
+            and upper(cwms_ts_id) = upper(trim(:new.object_id));
+      when 'RATING' then
+         select v.rating_spec_code
+           into l_object_code
+           from at_rating_spec t,
+                av_rating_spec v
+          where t.location_code = location_code
+            and upper(v.rating_id) = upper(trim(:new.object_id))
+            and v.aliased_item is null;
+      when 'LOCATION_LEVEL' then
+         begin
+            select location_level_code
+              into l_object_code
+              from av_virtual_location_level
+             where upper(location_level_id) = upper(trim(:new.object_id))
+               and attribute_id is null
+               and aliased_item is null;
+         exception
+            when no_data_found then
+               select location_level_code
+               into l_object_code
+               from av_location_level
+               where upper(location_level_id) = upper(trim(:new.object_id))
+               and attribute_id is null;
+         end;
+      else
+         raise_application_error(
+            -20998,
+            'ERROR: Unexpected object type: '||l_object_type);
+      end case;
+   else
+      if :new.object_id is not null then
+         raise_application_error(
+            -20998,
+            'ERROR: Published object over-specified on insert.'||c_allowable);
+      end if;
+      l_object_code := :new.object_code;
+   end if;
+   ---------------------
+   -- call the PL/SQL --
+   ---------------------
+   cwms_published.set_published_id_mapping (
+      p_location_code => l_location_code,
+      p_namespace     => upper(trim(:new.namespace)),
+      p_published_id  => upper(trim(:new.published_id)),
+      p_object_code   => l_object_code);
+end;
+/
+
+create or replace trigger av_published_id_t02
+   instead of update
+   on av_published_id
+   for each row
+declare
+   l_object_code   av_published_id.object_code%type;
+begin
+   --------------------------------
+   -- handle unsupported updates --
+   --------------------------------
+   if :new.location_code is not null
+      or :new.office_id is not null
+      or :new.location_id is not null
+      or :new.namespace is not null
+      or :new.published_id is not null
+      or :new.object_type is not null
+      or :new.base_parameter_code is not null
+      or :new.base_parameter_id is not null
+      or :new.public_name is not null
+   then
+      raise_application_error(
+         -20998,
+         'ERROR: Only object_code or object_id is allowed to be updated on CWMS_V_PUBLISHED_ID');
+   end if;
+   ------------------------
+   -- handle object code --
+   ------------------------
+   if :new.object_code is null then
+      if :new.object_id is null then
+         raise_application_error(
+            -20998,
+            'ERROR: Published object not specified on update of CWMS_V_PUBLISHED_ID.');
+      end if;
+      case :old.object_type
+      when 'TIMESERIES' then
+         select ts_code
+           into l_object_code
+           from at_cwms_ts_id
+          where location_code = :old.location_code
+            and upper(cwms_ts_id) = upper(trim(:new.object_id));
+      when 'RATING' then
+         select v.rating_spec_code
+           into l_object_code
+           from at_rating_spec t,
+                av_rating_spec v
+          where t.location_code = location_code
+            and upper(v.rating_id) = upper(trim(:new.object_id))
+            and v.aliased_item is null;
+      when 'LOCATION_LEVEL' then
+         begin
+            select location_level_code
+              into l_object_code
+              from av_virtual_location_level
+             where upper(location_level_id) = upper(trim(:new.object_id))
+               and attribute_id is null
+               and aliased_item is null;
+         exception
+            when no_data_found then
+               select location_level_code
+               into l_object_code
+               from av_location_level
+               where upper(location_level_id) = upper(trim(:new.object_id))
+               and attribute_id is null;
+         end;
+      else
+         raise_application_error(
+            -20998,
+            'ERROR: Unexpected object type: '||:old.object_type);
+      end case;
+   else
+      if :new.object_id is not null then
+         raise_application_error(
+            -20998,
+            'ERROR: Published object over-specified on update of CWMS_V_PUBLISHED_ID.');
+      end if;
+      l_object_code := :new.object_code;
+   end if;
+   ---------------------
+   -- call the PL/SQL --
+   ---------------------
+   cwms_published.set_published_id_mapping (
+      p_location_code => :old.location_code,
+      p_namespace     => :old.namespace,
+      p_published_id  => :old.published_id,
+      p_object_code   => l_object_code);
+end;
+/
+
+create or replace trigger av_published_id_t03
+   instead of delete
+   on av_published_id
+   for each row
+begin
+   ---------------------
+   -- call the PL/SQL --
+   ---------------------
+   cwms_published.delete_published_id_mapping (
+      p_location_code => :old.location_code,
+      p_namespace     => :old.namespace,
+      p_published_id  => :old.published_id);
+end;
+/

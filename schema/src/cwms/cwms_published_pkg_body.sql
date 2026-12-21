@@ -1,5 +1,29 @@
 create or replace package body cwms_published is
 
+   function valid_user_for_location(
+      p_locatiion_code in number)
+      return boolean
+   is
+      l_current_user_office cwms_office.office_id%type;
+      l_location_office     cwms_office.office_id%type;
+   begin
+      l_current_user_office := cwms_util.get_db_office_id;
+      if l_current_user_office = '&cwms_schema' then
+         return true;
+      else
+         select o.office_id
+           into l_location_office
+           from at_physical_location pl,
+                at_base_location bl,
+                cwms_office o
+          where pl.location_code = p_locatiion_code
+            and bl.base_location_code = pl.base_location_code
+            and o.office_code = bl.db_office_code;
+
+         return l_current_user_office = l_location_office;
+      end if;
+   end valid_user_for_location;   
+
    procedure set_published_id_mapping (
       p_location_code in at_published_id.location_code%type,
       p_namespace     in at_published_id.namespace%type,
@@ -11,6 +35,10 @@ create or replace package body cwms_published is
       l_published_id cwms_published_id.published_id%type :=  upper(trim(p_published_id));
       l_is_virtual   varchar2(1) := 'F';
    begin
+      if not valid_user_for_location(p_location_code) then
+         cwms_err.raise('ERROR', 'Cannot set mapping for a location belonging to another office.');
+      end if;
+
       delete_published_id_mapping(p_location_code, l_namespace, l_published_id);
 
       if p_object_code is null then
@@ -142,6 +170,10 @@ create or replace package body cwms_published is
       l_namespace    cwms_published_id.namespace%type    :=  upper(trim(p_namespace));
       l_published_id cwms_published_id.published_id%type :=  upper(trim(p_published_id));
    begin
+      if not valid_user_for_location(p_location_code) then
+         cwms_err.raise('ERROR', 'Cannot delete mapping for a location belonging to another office.');
+      end if;
+
       select id_type
         into l_object_type
         from cwms_published_id
