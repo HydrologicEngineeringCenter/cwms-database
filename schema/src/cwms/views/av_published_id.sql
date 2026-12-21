@@ -259,7 +259,7 @@ begin
             and v.aliased_item is null;
       when 'LOCATION_LEVEL' then
          begin
-            select location_level_code
+            select min(location_level_code)
               into l_object_code
               from av_virtual_location_level
              where upper(location_level_id) = upper(trim(:new.object_id))
@@ -267,7 +267,7 @@ begin
                and aliased_item is null;
          exception
             when no_data_found then
-               select location_level_code
+               select min(location_level_code)
                into l_object_code
                from av_location_level
                where upper(location_level_id) = upper(trim(:new.object_id))

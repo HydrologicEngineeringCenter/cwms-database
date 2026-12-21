@@ -150,7 +150,8 @@ as
             and aliased_item is null;
       when 'LOCATION_LEVEL' then
          begin
-            select location_level_id
+            select distinct
+                   location_level_id
               into l_object_id
               from av_location_level
              where location_level_code = self.object_code;

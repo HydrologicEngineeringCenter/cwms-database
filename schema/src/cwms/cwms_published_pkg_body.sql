@@ -8,7 +8,7 @@ create or replace package body cwms_published is
       l_location_office     cwms_office.office_id%type;
    begin
       l_current_user_office := cwms_util.get_db_office_id;
-      if l_current_user_office = '&cwms_schema' then
+      if l_current_user_office = 'CWMS' then
          return true;
       else
          select o.office_id
@@ -59,10 +59,12 @@ create or replace package body cwms_published is
          insert into at_published_id(location_code, namespace, published_id, object_type, obj_code_rat)
          values(p_location_code, l_namespace, l_published_id, l_object_type, p_object_code);
       when 'LOCATION_LEVEL' then
-         select 'T' 
-           into l_is_virtual
-           from dual
-          where exists (select 1 from at_virtual_location_level where location_level_code = p_object_code);
+         select case
+                when exists (select 1 from av_virtual_location_level where location_level_code = p_object_code) then 'T'
+                else 'F'
+                end
+         into l_is_virtual
+         from dual;
          if l_is_virtual = 'T' then
             insert into at_published_id(location_code, namespace, published_id, object_type, obj_code_vlvl)
             values(p_location_code, l_namespace, l_published_id, l_object_type, p_object_code);
@@ -152,6 +154,7 @@ create or replace package body cwms_published is
                  )
       loop
          l_mappings.extend;
+         dbms_output.put_line('==> '||l_mappings.count||' '||rec.published_id);
          l_mappings(l_mappings.count) := published_id_t(
             rec.location_code,
             rec.namespace,

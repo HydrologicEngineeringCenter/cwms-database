@@ -33,10 +33,13 @@ create or replace package test_cwms_a2w as
    procedure set_num_tsids_leaves_flag_when_present;
    --%test(Test that p_add_missing_a2w_rows creates exactly one AT_A2W_ATTRIBUTES row per location, even if called twice)
    procedure add_missing_rows_is_idempotent;
+   --%test (Test CWMS_PUBLISHED_T type operations)
+   procedure test_cwms_published_t;
 
    procedure teardown;
 
    c_office_id       constant varchar2(3)  := '&&office_id';
+   l_other_office_id varchar2(3) := case when c_office_id = 'SWT' then 'SPK' else 'SWT' end;
    c_user_id         constant varchar2(16) := 'UNIT_TEST';
 
    -- shared pool: one location that owns the TS IDs / rating spec, reused by ts_code /
@@ -47,9 +50,10 @@ create or replace package test_cwms_a2w as
    c_ts_id_inflow    constant varchar2(60) := 'TestA2WPkgPool.Flow.Inst.1Hour.0.Test';
    c_template_id     constant varchar2(60)  := 'Elev;Stor.Test-A2WPkg-Linear';
    c_rating_spec_id  constant varchar2(120) := 'TestA2WPkgPool.Elev;Stor.Test-A2WPkg-Linear.Test';
+   c_location_lvl_id constant varchar2(120) := 'TestA2WPkgPool.Elev.Const.0.Top of Normal';
 
    -- one dedicated target location per scenario, so tests do not depend on run order
-   c_loc_load             constant varchar2(30) := 'TestA2WPkgLoad';
+   c_loc_load              constant varchar2(30) := 'TestA2WPkgLoad';
    c_loc_opening           constant varchar2(30) := 'TestA2WPkgOpen';
    c_loc_mismatch          constant varchar2(30) := 'TestA2WPkgMismatch';
    c_loc_clear1            constant varchar2(30) := 'TestA2WPkgClear1';
@@ -146,6 +150,9 @@ create or replace package body test_cwms_a2w as
       drop_target_loc(c_loc_numtsids_present);
       drop_target_loc(c_loc_missing);
 
+      delete from at_published_id;
+      delete from at_location_level;
+      
       begin
          cwms_rating.delete_specs(
             p_spec_id_mask   => c_rating_spec_id,
@@ -252,6 +259,14 @@ create or replace package body test_cwms_a2w as
          p_fail_if_exists => 'F',
          p_replace_base   => 'T');
       ut.expect(l_errors).to_be_null;
+      
+      cwms_level.store_location_level(
+         p_location_level_id => c_location_lvl_id,
+         p_level_value       => 754.6,
+         p_level_units       => 'ft',
+         p_effective_date    => date '1900-01-01',
+         p_timezone_id       => 'UTC',
+         p_office_id         => c_office_id);
 
       -- one bare target location per scenario (no TS IDs of their own - AT_PUBLISHED_ID
       -- only requires the ts_code to exist somewhere, not that it belongs to this location)
@@ -508,6 +523,139 @@ create or replace package body test_cwms_a2w as
       select count(*) into l_count from at_a2w_attributes where location_code = l_location_code;
       ut.expect(l_count).to_equal(1);
    end add_missing_rows_is_idempotent;
+   --------------------------------------------------------------------------------
+   -- procedure test_cwms_published_t
+   --------------------------------------------------------------------------------
+   procedure test_cwms_published_t
+   is
+      l_published_ids_1 published_id_tab_t := published_id_tab_t();
+      l_published_ids_2 published_id_tab_t := published_id_tab_t();
+      l_location_code   av_published_id.location_code%type;
+      l_location_id     av_published_id.location_id%type;
+      l_object_code     av_published_id.object_code%type;
+      l_object_id       av_published_id.object_id%type;
+   begin
+      ---------------------------------------
+      -- clear any previous published info --
+      ---------------------------------------
+      cwms_published.delete_published_id_mappings(cwms_published.get_published_id_mappings('*', '*', '*', '*'));
+      ------------------------------------------------------
+      -- add a location level record in CWMS_PUBLISHED_ID --
+      ------------------------------------------------------
+      begin
+         insert
+           into cwms_published_id
+                (ID_TYPE,
+                 ID_PARAMETER,
+                 NAMESPACE,
+                 PUBLIC_NAME,
+                 BASE_PARAMETER_CODE)
+         values ('LOCATION_LEVEL',
+                 'ELEV_TOP_OF_NORMAL',
+                 'PUBLISHED',
+                 'Top of Normal Pool Elevation',
+                 10 /*Elev*/) ;
+      exception
+         when others then
+            -- -1 = already exists 
+            if sqlcode != -1 then raise; end if;
+      end;
+      -----------------------------------------------------------
+      -- create l_published_ids_1 using constructor from codes --
+      -----------------------------------------------------------
+      l_published_ids_1.extend(3);
+      select location_code,
+             ts_code
+        into l_location_code,
+             l_object_code
+        from av_cwms_ts_id
+       where db_office_id = c_office_id
+         and cwms_ts_id = c_ts_id_elev;
+         
+      l_published_ids_1(1) := published_id_t(
+         l_location_code,
+         'PUBLISHED',
+         'TS_ELEV',
+         l_object_code);
+         
+      select rating_spec_code
+        into l_object_code
+        from av_rating_spec
+       where office_id = c_office_id
+         and rating_id = c_rating_spec_id
+         and aliased_item is null;
+        
+      l_published_ids_1(2) := published_id_t(
+         l_location_code,
+         'PUBLISHED',
+         'RATING_ELEV_STOR',
+         l_object_code);
+         
+      select distinct
+             location_level_code
+        into l_object_code
+        from av_location_level
+       where office_id = c_office_id
+         and location_level_id = c_location_lvl_id;
+         
+      l_published_ids_1(3) := published_id_t(
+         l_location_code,
+         'PUBLISHED',
+         'LEVEL_ELEV_TOP_OF_NORMAL',
+         l_object_code);
+      ---------------------------------------------------------
+      -- create l_published_ids_2 using constructor from IDs --
+      ---------------------------------------------------------
+      l_published_ids_2.extend(3);
+      
+      l_published_ids_2(1) := published_id_t(
+         c_office_id,
+         c_shared_loc,
+         'PUBLISHED',
+         'TS_ELEV',
+         c_ts_id_elev);
+
+      l_published_ids_2(2) := published_id_t(
+         c_office_id,
+         c_shared_loc,
+         'PUBLISHED',
+         'RATING_ELEV_STOR',
+         c_rating_spec_id);
+
+      l_published_ids_2(3) := published_id_t(
+         c_office_id,
+         c_shared_loc,
+         'PUBLISHED',
+         'LEVEL_ELEV_TOP_OF_NORMAL',
+         c_location_lvl_id);
+      ----------------------------------------------------
+      -- compare l_published_ids_2 to l_published_ids_1 --
+      ----------------------------------------------------
+      for i in 1..3 loop
+         ut.expect(l_published_ids_2(i).location_code).to_equal(l_published_ids_1(i).location_code);
+         ut.expect(l_published_ids_2(i).object_code).to_equal(l_published_ids_1(i).object_code);
+         ut.expect(l_published_ids_2(i).base_parameter_code).to_equal(l_published_ids_1(i).base_parameter_code);
+         ut.expect(l_published_ids_2(i).public_name).to_equal(l_published_ids_1(i).public_name);
+         ut.expect(l_published_ids_2(i).object_type).to_equal(l_published_ids_1(i).object_type);
+      end loop;
+      ----------------------------------------------
+      -- store and retrieve published id mappings --
+      ----------------------------------------------
+      cwms_published.set_published_id_mappings(l_published_ids_1);
+      l_published_ids_2 := cwms_published.get_published_id_mappings('*', '*', '*', '*');
+      ----------------------------------------------------
+      -- compare l_published_ids_2 to l_published_ids_1 --
+      ----------------------------------------------------
+      ut.expect(l_published_ids_2.count).to_equal(l_published_ids_1.count);
+      for i in 1..3 loop
+         ut.expect(l_published_ids_2(i).location_code).to_equal(l_published_ids_1(i).location_code);
+         ut.expect(l_published_ids_2(i).object_code).to_equal(l_published_ids_1(i).object_code);
+         ut.expect(l_published_ids_2(i).base_parameter_code).to_equal(l_published_ids_1(i).base_parameter_code);
+         ut.expect(l_published_ids_2(i).public_name).to_equal(l_published_ids_1(i).public_name);
+         ut.expect(l_published_ids_2(i).object_type).to_equal(l_published_ids_1(i).object_type);
+      end loop;
+      
+   end test_cwms_published_t;
 
 end test_cwms_a2w;
 /
