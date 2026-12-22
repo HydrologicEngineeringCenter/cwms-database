@@ -52,6 +52,13 @@ create or replace package test_cwms_a2w as
    c_rating_spec_id  constant varchar2(120) := 'TestA2WPkgPool.Elev;Stor.Test-A2WPkg-Linear.Test';
    c_location_lvl_id constant varchar2(120) := 'TestA2WPkgPool.Elev.Const.0.Top of Normal';
 
+   c_other_shared_loc      constant varchar2(30) := 'TestA2WPkgPool-other';
+   c_other_ts_id_elev      constant varchar2(60) := 'TestA2WPkgPool-other.Elev.Inst.1Hour.0.Test';
+   c_other_ts_id_stage     constant varchar2(60) := 'TestA2WPkgPool-other.Stage.Inst.1Hour.0.Test';
+   c_other_ts_id_inflow    constant varchar2(60) := 'TestA2WPkgPool-other.Flow.Inst.1Hour.0.Test';
+   c_other_rating_spec_id  constant varchar2(120) := 'TestA2WPkgPool-other.Elev;Stor.Test-A2WPkg-Linear.Test';
+   c_other_location_lvl_id constant varchar2(120) := 'TestA2WPkgPool-other.Elev.Const.0.Top of Normal';
+
    -- one dedicated target location per scenario, so tests do not depend on run order
    c_loc_load              constant varchar2(30) := 'TestA2WPkgLoad';
    c_loc_opening           constant varchar2(30) := 'TestA2WPkgOpen';
@@ -185,11 +192,55 @@ create or replace package body test_cwms_a2w as
       exception
          when others then null;
       end;
+      begin
+         cwms_loc.delete_location(
+            p_location_id    => c_shared_loc,
+            p_delete_action  => cwms_util.delete_all,
+            p_db_office_id   => c_office_id);
+      exception
+         when others then null;
+      end;
+      
+      begin
+         cwms_rating.delete_specs(
+            p_spec_id_mask   => c_rating_spec_id,
+            p_delete_action  => cwms_util.delete_all,
+            p_office_id_mask => c_office_id);
+      exception
+         when others then null;
+      end;
+      begin
+         cwms_rating.delete_templates(
+            p_template_id_mask => c_template_id,
+            p_delete_action    => cwms_util.delete_all,
+            p_office_id_mask   => c_office_id);
+      exception
+         when others then null;
+      end;
 
-      cwms_loc.delete_location(
-         p_location_id    => c_shared_loc,
-         p_delete_action  => cwms_util.delete_all,
-         p_db_office_id   => c_office_id);
+      begin
+         cwms_ts.delete_ts(c_other_ts_id_elev, cwms_util.delete_all, l_other_office_id);
+      exception
+         when others then null;
+      end;
+      begin
+         cwms_ts.delete_ts(c_other_ts_id_stage, cwms_util.delete_all, l_other_office_id);
+      exception
+         when others then null;
+      end;
+      begin
+         cwms_ts.delete_ts(c_other_ts_id_inflow, cwms_util.delete_all, l_other_office_id);
+      exception
+         when others then null;
+      end;
+      begin
+         cwms_loc.delete_location(
+            p_location_id    => c_other_shared_loc,
+            p_delete_action  => cwms_util.delete_all,
+            p_db_office_id   => l_other_office_id);
+      exception
+         when others then null;
+      end;
       commit;
    exception
       when others then null;
@@ -200,7 +251,8 @@ create or replace package body test_cwms_a2w as
    procedure setup
       is
       l_errors clob;
-      l_xml clob := '
+      l_xml clob;
+      c_xml constant clob := '
 <ratings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.hec.usace.army.mil/xmlSchema/cwms/Ratings.xsd">
   <rating-template office-id="$office-id">
     <parameters-id>Elev;Stor</parameters-id>
@@ -239,19 +291,41 @@ create or replace package body test_cwms_a2w as
    begin
       teardown;
 
+      cwms_msg.create_queues(l_other_office_id);
+
       -- shared pool location + TS IDs + rating spec
       cwms_loc.store_location(
          p_location_id    => c_shared_loc,
          p_active         => 'T',
          p_db_office_id   => c_office_id);
 
+      cwms_loc.store_location(
+         p_location_id    => c_other_shared_loc,
+         p_active         => 'T',
+         p_db_office_id   => l_other_office_id);
+
       cwms_ts.create_ts(c_office_id, c_ts_id_elev);
       cwms_ts.create_ts(c_office_id, c_ts_id_stage);
       cwms_ts.create_ts(c_office_id, c_ts_id_inflow);
 
-      l_xml := replace(l_xml, '$office-id', c_office_id);
+      cwms_ts.create_ts(l_other_office_id, c_other_ts_id_elev);
+      cwms_ts.create_ts(l_other_office_id, c_other_ts_id_stage);
+      cwms_ts.create_ts(l_other_office_id, c_other_ts_id_inflow);
+
+      l_xml := replace(c_xml, '$office-id', c_office_id);
       l_xml := replace(l_xml, '$location-id', c_shared_loc);
       l_xml := replace(l_xml, '$rating-spec-id', c_rating_spec_id);
+
+      cwms_rating.store_ratings_xml(
+         p_errors         => l_errors,
+         p_xml            => l_xml,
+         p_fail_if_exists => 'F',
+         p_replace_base   => 'T');
+      ut.expect(l_errors).to_be_null;
+
+      l_xml := replace(c_xml, '$office-id', l_other_office_id);
+      l_xml := replace(l_xml, '$location-id', c_other_shared_loc);
+      l_xml := replace(l_xml, '$rating-spec-id', c_other_rating_spec_id);
 
       cwms_rating.store_ratings_xml(
          p_errors         => l_errors,
@@ -267,6 +341,14 @@ create or replace package body test_cwms_a2w as
          p_effective_date    => date '1900-01-01',
          p_timezone_id       => 'UTC',
          p_office_id         => c_office_id);
+      
+      cwms_level.store_location_level(
+         p_location_level_id => c_other_location_lvl_id,
+         p_level_value       => 754.6,
+         p_level_units       => 'ft',
+         p_effective_date    => date '1900-01-01',
+         p_timezone_id       => 'UTC',
+         p_office_id         => l_other_office_id);
 
       -- one bare target location per scenario (no TS IDs of their own - AT_PUBLISHED_ID
       -- only requires the ts_code to exist somewhere, not that it belongs to this location)
@@ -530,6 +612,7 @@ create or replace package body test_cwms_a2w as
    is
       l_published_ids_1 published_id_tab_t := published_id_tab_t();
       l_published_ids_2 published_id_tab_t := published_id_tab_t();
+      l_published_ids_3 published_id_tab_t;
       l_location_code   av_published_id.location_code%type;
       l_location_id     av_published_id.location_id%type;
       l_object_code     av_published_id.object_code%type;
@@ -642,18 +725,82 @@ create or replace package body test_cwms_a2w as
       -- store and retrieve published id mappings --
       ----------------------------------------------
       cwms_published.set_published_id_mappings(l_published_ids_1);
-      l_published_ids_2 := cwms_published.get_published_id_mappings('*', '*', '*', '*');
+      l_published_ids_3 := cwms_published.get_published_id_mappings('*', '*', '*', '*');
       ----------------------------------------------------
-      -- compare l_published_ids_2 to l_published_ids_1 --
+      -- compare l_published_ids_3 to l_published_ids_1 --
       ----------------------------------------------------
-      ut.expect(l_published_ids_2.count).to_equal(l_published_ids_1.count);
+      ut.expect(l_published_ids_3.count).to_equal(l_published_ids_1.count);
       for i in 1..3 loop
-         ut.expect(l_published_ids_2(i).location_code).to_equal(l_published_ids_1(i).location_code);
-         ut.expect(l_published_ids_2(i).object_code).to_equal(l_published_ids_1(i).object_code);
-         ut.expect(l_published_ids_2(i).base_parameter_code).to_equal(l_published_ids_1(i).base_parameter_code);
-         ut.expect(l_published_ids_2(i).public_name).to_equal(l_published_ids_1(i).public_name);
-         ut.expect(l_published_ids_2(i).object_type).to_equal(l_published_ids_1(i).object_type);
+         -- don't depend on l_published_ids_3 to be in the same order
+         for j in 1..4 loop
+            ut.expect(j).to_be_less_than(4);
+            if l_published_ids_3(j).published_id = l_published_ids_1(i).published_id then
+               ut.expect(l_published_ids_3(j).location_code).to_equal(l_published_ids_1(i).location_code);
+               ut.expect(l_published_ids_3(j).object_code).to_equal(l_published_ids_1(i).object_code);
+               ut.expect(l_published_ids_3(j).base_parameter_code).to_equal(l_published_ids_1(i).base_parameter_code);
+               ut.expect(l_published_ids_3(j).public_name).to_equal(l_published_ids_1(i).public_name);
+               ut.expect(l_published_ids_3(j).object_type).to_equal(l_published_ids_1(i).object_type);
+               exit;
+            end if;
+         end loop;
       end loop;
+      ----------------------------
+      -- verify delete mappings --
+      ----------------------------
+      cwms_published.delete_published_id_mappings(cwms_published.get_published_id_mappings);
+      l_published_ids_3 := cwms_published.get_published_id_mappings;
+      ut.expect(l_published_ids_3.count).to_equal(0);
+      -------------------------------------------------
+      -- try to set mappings with for another office --
+      -------------------------------------------------
+      l_published_ids_2.delete;
+      l_published_ids_2.extend;
+      ut.expect(l_published_ids_2.count).to_equal(1);
+
+      l_published_ids_2(1) := published_id_t(
+         l_other_office_id,
+         c_other_shared_loc,
+         'PUBLISHED',
+         'TS_ELEV',
+         c_other_ts_id_elev);
+
+      begin
+         cwms_published.set_published_id_mappings(l_published_ids_2);
+         cwms_err.raise('ERROR', 'Expected exception not raised');
+      exception
+         when others then
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Cannot set mapping for a location belonging to another office%');
+      end;
+
+      l_published_ids_2(1) := published_id_t(
+         l_other_office_id,
+         c_other_shared_loc,
+         'PUBLISHED',
+         'RATING_ELEV_STOR',
+         c_other_rating_spec_id);
+
+      begin
+         cwms_published.set_published_id_mappings(l_published_ids_2);
+         cwms_err.raise('ERROR', 'Expected exception not raised');
+      exception
+         when others then
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Cannot set mapping for a location belonging to another office%');
+      end;
+
+      l_published_ids_2(1) := published_id_t(
+         l_other_office_id,
+         c_other_shared_loc,
+         'PUBLISHED',
+         'LEVEL_ELEV_TOP_OF_NORMAL',
+         c_other_location_lvl_id);
+
+      begin
+         cwms_published.set_published_id_mappings(l_published_ids_2);
+         cwms_err.raise('ERROR', 'Expected exception not raised');
+      exception
+         when others then
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Cannot set mapping for a location belonging to another office%');
+      end;
       
    end test_cwms_published_t;
 

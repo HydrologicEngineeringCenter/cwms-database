@@ -37,40 +37,66 @@ create or replace force view av_published_id (
    object_id
 )
 as 
-select p.location_code,
-       p.namespace,
-       p.published_id,
-       p.object_type,
-       p.object_code,
-       p2.base_parameter_code,
-       o.office_id,
-       bl.base_location_id||substr('-', 1, length(pl.sub_location_id))||pl.sub_location_id as location_id,
-       p2.public_name,
-       bp.base_parameter_id,
-       case p.object_type
-       when 'TIMESERIES' then ts.cwms_ts_id
-       when 'RATING' then rs.rating_id
-       when 'LOCATION_LEVEL' then nvl(vll.location_level_id, ll.location_level_id)
+select q1.location_code,
+       q1.namespace,
+       q1.published_id,
+       q1.object_type,
+       q1.object_code,
+       q1.base_parameter_code,
+       q1.office_id,
+       q1.location_id,
+       q1.public_name,
+       q1.base_parameter_id,
+       case q1.object_type
+       when 'TIMESERIES' then q2.cwms_ts_id
+       when 'RATING' then q3.rating_id
+       when 'LOCATION_LEVEL' then nvl(q4.location_level_id, q5.location_level_id)
        end as object_id
-  from at_published_id p,
-       cwms_published_id p2,
-       cwms_base_parameter bp,
-       at_physical_location pl,
-       at_base_location bl,
-       cwms_office o,
-       av_cwms_ts_id ts,
-       av_rating_spec rs,
-       av_location_level ll,
-       av_virtual_location_level vll
- where pl.location_code = p.location_code
-   and p2.published_id = p.published_id
-   and bp.base_parameter_code = p2.base_parameter_code
-   and bl.base_location_code = pl.base_location_code
-   and o.office_code = bl.db_office_code
-   and ts.ts_code (+) = p.object_code
-   and (rs.rating_spec_code (+) = p.object_code and rs.aliased_item is null)
-   and ll.location_level_code (+) = p.object_code
-   and (vll.location_level_code (+) = p.object_code and vll.aliased_item is null);
+  from (select p.location_code,
+               p.namespace,
+               p.published_id,
+               p.object_type,
+               p.object_code,
+               p2.base_parameter_code,
+               o.office_id,
+               bl.base_location_id||substr('-', 1, length(pl.sub_location_id))||pl.sub_location_id as location_id,
+               p2.public_name,
+               bp.base_parameter_id
+          from at_published_id p,
+               cwms_published_id p2,
+               cwms_base_parameter bp,
+               at_physical_location pl,
+               at_base_location bl,
+               cwms_office o
+         where pl.location_code = p.location_code
+           and p2.published_id = p.published_id
+           and bp.base_parameter_code = p2.base_parameter_code
+           and bl.base_location_code = pl.base_location_code
+           and o.office_code = bl.db_office_code
+       ) q1
+       left outer join
+       (select ts_code,
+               cwms_ts_id
+          from av_cwms_ts_id
+       ) q2 on q2.ts_code = q1.object_code
+       left outer join
+       (select rating_spec_code,
+               rating_id
+          from av_rating_spec
+         where aliased_item is null 
+       ) q3 on q3.rating_spec_code = q1.object_code
+       left outer join
+       (select location_level_code,
+               location_level_id
+          from av_virtual_location_level
+         where aliased_item is null
+       ) q4 on q4.location_level_code = q1.object_code
+       left outer join
+       (select distinct
+               location_level_code,
+               location_level_id
+          from av_location_level
+       ) q5 on q5.location_level_code = q1.object_code;
 
 grant select on av_published_id to cwms_user;
 create or replace public synonym cwms_v_published_id for av_published_id;

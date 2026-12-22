@@ -154,7 +154,6 @@ create or replace package body cwms_published is
                  )
       loop
          l_mappings.extend;
-         dbms_output.put_line('==> '||l_mappings.count||' '||rec.published_id);
          l_mappings(l_mappings.count) := published_id_t(
             rec.location_code,
             rec.namespace,
@@ -213,3 +212,4 @@ create or replace package body cwms_published is
 
 end cwms_published;
 /
+

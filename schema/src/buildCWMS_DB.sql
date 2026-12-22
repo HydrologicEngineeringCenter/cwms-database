@@ -397,6 +397,8 @@ begin
    dbms_utility.compile_schema('&cwms_schema');
 end;
 /
+-- Moved from cwms/api.sql. If it is positioned earlier in the build, the build hangs (?!??!)
+@@cwms/cwms_published_pkg_body
 
 prompt Rebuilding all disabled function-based indexes...
 begin
