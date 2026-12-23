@@ -21,6 +21,35 @@ insert into at_clob values (cwms_seq.nextval, 53, '/VIEWDOCS/AV_PUBLISHED_ID', n
  * @field public_name         The public name associated with published_id
  * @field base_parameter_id   The name of the base parameter of the published object
  * @field object_id           The type-dependent name of the published object
+ *
+ *    When inserting into AV_PUBLISHED_ID, only four pieces of information are allowed, and all four are required:
+ *
+ *       1. Location:     location code xor office ID and location ID
+ *       2. Namespace:    e.g., ''PUBLISHED'', ''REGI''
+ *       3. Published ID: e.g., ''TS_ELEV'', ''RATING_ELEV_STOR'', ''LEVEL_ELEV_TOP_OF_NORMAL''
+ *       4. Object:       code xor ID for time series, rating, or location level
+ *
+ *       Over-specifying the location or object (by specifying codes *and* IDs) raises an exception
+ *
+ *    When updating AV_PUBLISHED_ID, only the object (code xor ID) is allowed / required
+ *
+ *    NOTE: As in any raw SQL, if you underspecify the rows to update or delete, all rows matching the WHERE
+ *         clause will be affected. There are no guardrails for updates or deletes except the following:
+ *
+ *       1. Trying to modify rows for other offices raises an exception (applies also to inserts)
+ *          CAVEAT: If the user''s current office is set to ''CWMS'', rows for any office may be modified.
+ *
+ *       2. Objects are type-specific (e.g., specifying a rating object for a published ID that is not a
+ *          RATING type raises an exception)
+ *
+ *       3. Objects are base_parameter-specific (e.g., specifying a Stage time series for published ID that
+ *          has a base parameter of ''Elev'' raises an exception)
+ *
+ *    It is possible to delete all rows for the user''s office in a single statement, whether intended or not.
+ *
+ *    It is also possible to update all elevation time series rows for all namespaces for the user''s office 
+ *    to a single time series in one statement, whether intended or not.
+ *
  */
 ');
 create or replace force view av_published_id (
@@ -39,8 +68,8 @@ create or replace force view av_published_id (
 as 
 ------------------------------------------------------------------------------------------
 -- Use the following WITH clause instead of AV_LOCATION_LEVEL because AV_LOCATION_LEVEL --
--- selects from DUAL, which cannot be combined granting INSERT, UPDATE, and DELETE on   --
--- this view, which is required to implement the INSETEAD OF... triggers below.         --
+-- selects from DUAL, which cannot be combined with granting INSERT, UPDATE, and DELETE --
+-- on this view, which is required to implement the INSETEAD OF... triggers below.      --
 ------------------------------------------------------------------------------------------
 with 
    location_levels as (
@@ -131,7 +160,7 @@ select q1.location_code,
           from location_levels
        ) q5 on q5.location_level_code = q1.object_code;
 
-create or replace trigger av_published_id_t01
+create or replace trigger av_published_id_insert
    instead of insert
    on av_published_id
    for each row
@@ -316,7 +345,7 @@ begin
 end;
 /
 
-create or replace trigger av_published_id_t02
+create or replace trigger av_published_id_update
    instead of update
    on av_published_id
    for each row
@@ -389,10 +418,13 @@ begin
          exception
             when no_data_found then
                select min(location_level_code)
-               into l_object_code
-               from av_location_level
-               where upper(location_level_id) = upper(trim(:new.object_id))
-               and attribute_id is null;
+                 into l_object_code
+                 from av_location_level
+                where upper(location_level_id) = upper(trim(:new.object_id))
+                  and attribute_id is null;
+               if l_object_code is null then
+                  raise no_data_found;
+               end if;
          end;
       else
          raise_application_error(
@@ -418,7 +450,7 @@ begin
 end;
 /
 
-create or replace trigger av_published_id_t03
+create or replace trigger av_published_id_delete
    instead of delete
    on av_published_id
    for each row
