@@ -4,7 +4,7 @@
  * All Rights Reserved.  USACE PROPRIETARY/CONFIDENTIAL.
  * Source may not be released without written approval from HEC
  */
-
+delete from at_clob where id = '/VIEWDOCS/AV_PUBLISHED_ID';
 insert into at_clob values (cwms_seq.nextval, 53, '/VIEWDOCS/AV_PUBLISHED_ID', null,
 '
 /**
@@ -37,6 +37,40 @@ create or replace force view av_published_id (
    object_id
 )
 as 
+------------------------------------------------------------------------------------------
+-- Use the following WITH clause instead of AV_LOCATION_LEVEL because AV_LOCATION_LEVEL --
+-- selects from DUAL, which cannot be combined granting INSERT, UPDATE, and DELETE on   --
+-- this view, which is required to implement the INSETEAD OF... triggers below.         --
+------------------------------------------------------------------------------------------
+with 
+   location_levels as (
+      select ll.location_code,
+            ll.location_level_code,
+            o.office_id,
+            bl.base_location_id||substr('-', 1, length(pl.sub_location_id))||pl.sub_location_id as location_id,
+            bl.base_location_id||substr('-', 1, length(pl.sub_location_id))||pl.sub_location_id
+            ||'.'||bp.base_parameter_id||substr('-', 1, length(p.sub_parameter_id))||p.sub_parameter_id
+            ||'.'||pt.parameter_type_id
+            ||'.'||d.duration_id
+            ||'.'||sp.specified_level_id as location_level_id
+      from at_location_level ll,
+            at_physical_location pl,
+            at_base_location bl,
+            cwms_office o,
+            at_parameter p,
+            cwms_base_parameter bp,
+            cwms_parameter_type pt,
+            cwms_duration d,
+            at_specified_level sp
+      where pl.location_code = ll.location_code
+         and bl.base_location_code = pl.base_location_code
+         and o.office_code = bl.db_office_code
+         and p.parameter_code = ll.parameter_code
+         and bp.base_parameter_code = p.base_parameter_code
+         and pt.parameter_type_code = ll.parameter_type_code
+         and d.duration_code = ll.duration_code
+         and sp.specified_level_code = ll.specified_level_code
+   )
 select q1.location_code,
        q1.namespace,
        q1.published_id,
@@ -92,14 +126,10 @@ select q1.location_code,
          where aliased_item is null
        ) q4 on q4.location_level_code = q1.object_code
        left outer join
-       (select distinct
-               location_level_code,
+       (select location_level_code,
                location_level_id
-          from av_location_level
+          from location_levels
        ) q5 on q5.location_level_code = q1.object_code;
-
-grant select on av_published_id to cwms_user;
-create or replace public synonym cwms_v_published_id for av_published_id;
 
 create or replace trigger av_published_id_t01
    instead of insert
@@ -119,6 +149,11 @@ begin
    --------------------------------
    -- handle unsupported updates --
    --------------------------------
+   if :new.object_type is not null then
+      raise_application_error(
+         -20998,
+         'ERROR: Object type specified on insert'||c_allowable);
+   end if;
    if :new.base_parameter_code is not null or :new.base_parameter_id is not null then
       raise_application_error(
          -20998,
@@ -151,12 +186,19 @@ begin
             -20998,
             'ERROR: Location not specified on insert.'||c_allowable);
       end if;
-      select distinct
-             location_code
-        into l_location_code
-        from av_loc
-       where db_office_id = upper(trim(:new.office_id))
-         and upper(location_id) = upper(trim(:new.office_id));
+      begin
+         select distinct
+                location_code
+           into l_location_code
+           from av_loc
+          where db_office_id = upper(trim(:new.office_id))
+            and upper(location_id) = upper(trim(:new.location_id));
+      exception
+         when no_data_found then
+            raise_application_error(
+               -20998,
+               'ERROR: No such location: '||:new.office_id||'/'||:new.location_id);
+      end;
    else
       if :new.office_id is not null or :new.location_id is not null then
          raise_application_error(
@@ -174,42 +216,81 @@ begin
             -20998,
             'ERROR: Published object not specified on insert.'||c_allowable);
       end if;
-      select id_type
-        into l_object_type
-        from cwms_published_id
-       where published_id = upper(trim(:new.published_id))
-         and namespace = upper(trim(:new.namespace));
+      begin
+         select id_type
+           into l_object_type
+           from cwms_published_id
+          where published_id = upper(trim(:new.published_id))
+            and namespace = upper(trim(:new.namespace));
+      exception
+         when no_data_found then
+            raise_application_error(
+               -20998,
+               'ERROR: No published ID type found for '||:new.namespace||'/'||:new.published_id);
+      end;
 
       case l_object_type
       when 'TIMESERIES' then
-         select ts_code
-           into l_object_code
-           from at_cwms_ts_id
-          where location_code = l_location_code
-            and upper(cwms_ts_id) = upper(trim(:new.object_id));
+         begin
+            select ts_code
+              into l_object_code
+              from at_cwms_ts_id
+             where location_code = l_location_code
+               and upper(cwms_ts_id) = upper(trim(:new.object_id));
+         exception
+            when no_data_found then
+            raise_application_error(
+               -20998,
+               'ERROR: No such time series: '||:new.object_id);
+         end;
       when 'RATING' then
-         select v.rating_spec_code
-           into l_object_code
-           from at_rating_spec t,
-                av_rating_spec v
-          where t.location_code = location_code
-            and upper(v.rating_id) = upper(trim(:new.object_id))
-            and v.aliased_item is null;
+         begin
+            select v.rating_spec_code
+              into l_object_code
+              from at_rating_spec t,
+                   at_physical_location pl,
+                   at_base_location bl,
+                   cwms_office o,
+                   av_rating_spec v
+             where t.location_code = l_location_code
+               and pl.location_code = t.location_code
+               and bl.base_location_code = pl.base_location_code
+               and o.office_code = bl.db_office_code
+               and v.office_id = o.office_id
+               and v.location_id = bl.base_location_id||substr('-', 1, length(pl.sub_location_id))||pl.sub_location_id
+               and upper(v.rating_id) = upper(trim(:new.object_id))
+               and v.aliased_item is null;
+         exception
+            when others then
+               raise_application_error(
+                  -20998,
+                  'ERROR: No such rating spec: '||:new.object_id);
+         end;
       when 'LOCATION_LEVEL' then
          begin
-            select location_level_code
+            select min(location_level_code)
               into l_object_code
               from av_virtual_location_level
              where upper(location_level_id) = upper(trim(:new.object_id))
                and attribute_id is null
                and aliased_item is null;
+            if l_object_code is null then
+               raise no_data_found;
+            end if;
          exception
             when no_data_found then
-               select location_level_code
-               into l_object_code
-               from av_location_level
-               where upper(location_level_id) = upper(trim(:new.object_id))
-               and attribute_id is null;
+               begin
+                  select min(location_level_code)
+                    into l_object_code
+                    from av_location_level
+                   where upper(location_level_id) = upper(trim(:new.object_id))
+                     and attribute_id is null;
+               exception
+                  when others then
+                     raise_application_error(
+                        -20998,
+                        'ERROR: No such location_level: '||:new.object_id);
+               end;
          end;
       else
          raise_application_error(
@@ -240,20 +321,31 @@ create or replace trigger av_published_id_t02
    on av_published_id
    for each row
 declare
-   l_object_code   av_published_id.object_code%type;
+   l_object_code                   av_published_id.object_code%type;
+   l_location_code_specified       boolean := case when :new.location_code = :old.location_code then false else true end;
+   l_office_id_specified           boolean := case when :new.office_id = :old.office_id then false else true end;
+   l_location_id_specified         boolean := case when :new.location_id = :old.location_id then false else true end;
+   l_namespace_specified           boolean := case when :new.namespace = :old.namespace then false else true end;
+   l_published_id_specified        boolean := case when :new.published_id = :old.published_id then false else true end;
+   l_object_type_specified         boolean := case when :new.object_type = :old.object_type then false else true end;
+   l_base_parameter_code_specified boolean := case when :new.base_parameter_code = :old.base_parameter_code then false else true end;
+   l_base_parameter_id_specified   boolean := case when :new.base_parameter_id = :old.base_parameter_id then false else true end;
+   l_public_name_specified         boolean := case when :new.public_name = :old.public_name then false else true end;
+   l_object_code_specified         boolean := case when :new.object_code = :old.object_code then false else true end;
+   l_object_id_specified           boolean := case when :new.object_id = :old.object_id then false else true end;
 begin
    --------------------------------
    -- handle unsupported updates --
    --------------------------------
-   if :new.location_code is not null
-      or :new.office_id is not null
-      or :new.location_id is not null
-      or :new.namespace is not null
-      or :new.published_id is not null
-      or :new.object_type is not null
-      or :new.base_parameter_code is not null
-      or :new.base_parameter_id is not null
-      or :new.public_name is not null
+   if l_location_code_specified       
+      or l_office_id_specified           
+      or l_location_id_specified         
+      or l_namespace_specified           
+      or l_published_id_specified        
+      or l_object_type_specified         
+      or l_base_parameter_code_specified 
+      or l_base_parameter_id_specified   
+      or l_public_name_specified         
    then
       raise_application_error(
          -20998,
@@ -262,11 +354,11 @@ begin
    ------------------------
    -- handle object code --
    ------------------------
-   if :new.object_code is null then
-      if :new.object_id is null then
+   if not l_object_code_specified then
+      if not l_object_id_specified then
          raise_application_error(
             -20998,
-            'ERROR: Published object not specified on update of CWMS_V_PUBLISHED_ID.');
+            'ERROR: Published object either not specified or unchanged on update of CWMS_V_PUBLISHED_ID.');
       end if;
       case :old.object_type
       when 'TIMESERIES' then
@@ -291,6 +383,9 @@ begin
              where upper(location_level_id) = upper(trim(:new.object_id))
                and attribute_id is null
                and aliased_item is null;
+            if l_object_code is null then
+               raise no_data_found;
+            end if;
          exception
             when no_data_found then
                select min(location_level_code)
@@ -305,7 +400,7 @@ begin
             'ERROR: Unexpected object type: '||:old.object_type);
       end case;
    else
-      if :new.object_id is not null then
+      if l_object_id_specified then
          raise_application_error(
             -20998,
             'ERROR: Published object over-specified on update of CWMS_V_PUBLISHED_ID.');
@@ -337,3 +432,7 @@ begin
       p_published_id  => :old.published_id);
 end;
 /
+
+
+grant select, insert, update, delete on av_published_id to m5hectest;
+create or replace public synonym cwms_v_published_id for av_published_id;

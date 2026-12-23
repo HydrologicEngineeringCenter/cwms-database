@@ -35,6 +35,8 @@ create or replace package test_cwms_a2w as
    procedure add_missing_rows_is_idempotent;
    --%test (Test CWMS_PUBLISHED_T type operations)
    procedure test_cwms_published_t;
+   --%test (Test operations on AV_PUBLISHED_ID view)
+   procedure test_av_published_id;
 
    procedure teardown;
 
@@ -46,6 +48,7 @@ create or replace package test_cwms_a2w as
    -- rating_spec_code across the per-scenario target locations below.
    c_shared_loc      constant varchar2(30) := 'TestA2WPkgPool';
    c_ts_id_elev      constant varchar2(60) := 'TestA2WPkgPool.Elev.Inst.1Hour.0.Test';
+   c_ts_id_elev2     constant varchar2(60) := 'TestA2WPkgPool.Elev.Inst.1Hour.0.Test2';
    c_ts_id_stage     constant varchar2(60) := 'TestA2WPkgPool.Stage.Inst.1Hour.0.Test';
    c_ts_id_inflow    constant varchar2(60) := 'TestA2WPkgPool.Flow.Inst.1Hour.0.Test';
    c_template_id     constant varchar2(60)  := 'Elev;Stor.Test-A2WPkg-Linear';
@@ -183,6 +186,11 @@ create or replace package body test_cwms_a2w as
          when others then null;
       end;
       begin
+         cwms_ts.delete_ts(c_ts_id_elev2, cwms_util.delete_all, c_office_id);
+      exception
+         when others then null;
+      end;
+      begin
          cwms_ts.delete_ts(c_ts_id_stage, cwms_util.delete_all, c_office_id);
       exception
          when others then null;
@@ -305,6 +313,7 @@ create or replace package body test_cwms_a2w as
          p_db_office_id   => l_other_office_id);
 
       cwms_ts.create_ts(c_office_id, c_ts_id_elev);
+      cwms_ts.create_ts(c_office_id, c_ts_id_elev2);
       cwms_ts.create_ts(c_office_id, c_ts_id_stage);
       cwms_ts.create_ts(c_office_id, c_ts_id_inflow);
 
@@ -780,19 +789,19 @@ create or replace package body test_cwms_a2w as
        where db_office_id = l_other_office_id and cwms_ts_id = c_other_ts_id_elev;
 
       insert into at_published_id (location_code, namespace, published_id, object_type, obj_code_ts)
-       values (l_location_code, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', l_object_code);      
+      values (l_location_code, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', l_object_code);      
 
       select rating_spec_code into l_object_code from av_rating_spec
-       where office_id = l_other_office_id and rating_id = c_other_rating_spec_id;
+      where office_id = l_other_office_id and rating_id = c_other_rating_spec_id;
 
       insert into at_published_id (location_code, namespace, published_id, object_type, obj_code_rat)
-       values (l_location_code, 'PUBLISHED', 'RATING_ELEV_STOR', 'RATING', l_object_code);      
+      values (l_location_code, 'PUBLISHED', 'RATING_ELEV_STOR', 'RATING', l_object_code);      
 
       select min(location_level_code) into l_object_code from av_location_level
        where office_id = l_other_office_id and location_level_id = c_other_location_lvl_id and attribute_id is null;
 
       insert into at_published_id (location_code, namespace, published_id, object_type, obj_code_lvl)
-       values (l_location_code, 'PUBLISHED', 'LEVEL_ELEV_TOP_OF_NORMAL', 'LOCATION_LEVEL', l_object_code);      
+      values (l_location_code, 'PUBLISHED', 'LEVEL_ELEV_TOP_OF_NORMAL', 'LOCATION_LEVEL', l_object_code);      
       
       commit;
 
@@ -813,6 +822,194 @@ create or replace package body test_cwms_a2w as
       end;
 
    end test_cwms_published_t;
+   --------------------------------------------------------------------------------
+   -- procedure test_av_published_id
+   --------------------------------------------------------------------------------
+   procedure test_av_published_id
+   is
+      l_published_ids_1 published_id_tab_t;
+      l_published_ids_2 published_id_tab_t;
+      l_location_code   av_published_id.location_code%type;
+      l_location_id     av_published_id.location_id%type;
+      l_object_code     av_published_id.object_code%type;
+      l_object_id       av_published_id.object_id%type;
+   begin
+      l_location_code := cwms_loc.get_location_code(c_office_id, c_shared_loc);
+      /*
+
+      When inserting into AV_PUBLISHED_ID, only four pieces of information are allowed, and all four are required:
+
+         1. Location:     location code xor office ID and location ID
+         2. Namespace:    e.g., 'PUBLISHED', 'REGI'
+         3. Published ID: e.g., 'TS_ELEV', 'RATING_ELEV_STOR', 'LEVEL_ELEV_TOP_OF_NORMAL'
+         4. Object:       code xor ID for time series, rating, or location level
+
+         Over-specifying the location or object (by specifying codes *and* IDs) raises an exception
+
+      When updating AV_PUBLISHED_ID, only the object (code xor ID) is allowed / required
+
+      NOTE: As in any raw SQL, if you underspecify the rows to update or delete, all rows matching the WHERE
+           clause will be affected. There are no guardrails for updates or deletes except the following:
+
+         1. Trying to modify rows for other offices raises an exception (applies also to inserts)
+            CAVEAT: If the user's current office is set to 'CWMS', rows for any office may be modified.
+
+         2. Objects are type-specific (e.g., specifying a rating object for a published ID that is not a
+            RATING type raises an exception)
+
+         3. Objects are base_parameter-specific (e.g., specifying a Stage time series for published ID that
+            has a base parameter of 'Elev' raises an exception)
+
+      It is possible to delete all rows for the user's office in a single statement, whether intended or not.
+
+      It is also possible to update all elevation time series rows for all namespaces for the user's office 
+      to a single time series in one statement, whether intended or not.
+
+      */
+      -----------------------------------
+      -- test valid inserts with codes --
+      -----------------------------------
+      select ts_code into l_object_code from av_cwms_ts_id
+       where db_office_id = c_office_id and cwms_ts_id = c_ts_id_elev;
+
+      insert into av_published_id (location_code, namespace, published_id, object_code)
+       values (l_location_code, 'PUBLISHED', 'TS_ELEV', l_object_code);
+
+      select rating_spec_code into l_object_code from av_rating_spec
+      where office_id = c_office_id and rating_id = c_rating_spec_id;
+
+      insert into av_published_id (location_code, namespace, published_id, object_code)
+       values (l_location_code, 'PUBLISHED', 'RATING_ELEV_STOR', l_object_code);
+
+      select min(location_level_code) into l_object_code from av_location_level
+       where office_id = c_office_id and location_level_id = c_location_lvl_id and attribute_id is null;
+
+      insert into av_published_id (location_code, namespace, published_id, object_code)
+       values (l_location_code, 'PUBLISHED', 'LEVEL_ELEV_TOP_OF_NORMAL', l_object_code);
+
+      l_published_ids_1 := cwms_published.get_published_id_mappings;
+      ut.expect(l_published_ids_1.count).to_equal(3);
+      ---------------------------------
+      -- test valid inserts with IDs --
+      ---------------------------------
+      cwms_published.delete_published_id_mappings(cwms_published.get_published_id_mappings);
+      insert into av_published_id (office_id, location_id, namespace, published_id, object_id)
+       values (l_published_ids_1(1).office_id, l_published_ids_1(1).location_id, 'PUBLISHED', 'TS_ELEV', c_ts_id_elev);
+
+      insert into av_published_id (office_id, location_id, namespace, published_id, object_id)
+       values (l_published_ids_1(2).office_id, l_published_ids_1(2).location_id, 'PUBLISHED', 'RATING_ELEV_STOR', c_rating_spec_id);
+
+      insert into av_published_id (office_id, location_id, namespace, published_id, object_id)
+       values (l_published_ids_1(3).office_id, l_published_ids_1(3).location_id, 'PUBLISHED', 'LEVEL_ELEV_TOP_OF_NORMAL', c_location_lvl_id);
+
+      l_published_ids_2 := cwms_published.get_published_id_mappings;
+      ut.expect(l_published_ids_2.count).to_equal(3);
+      ------------------------
+      -- test valid updates --
+      ------------------------
+      update av_published_id
+         set object_code = cwms_ts.get_ts_code(c_ts_id_elev2, c_office_id)
+       where office_id = c_office_id
+         and location_id = c_shared_loc
+         and namespace = 'PUBLISHED'
+         and published_id = 'TS_ELEV';
+      
+      select object_code, object_id
+        into l_object_code, l_object_id
+        from av_published_id
+       where office_id = c_office_id and namespace = 'PUBLISHED' and published_id = 'TS_ELEV';
+
+      dbms_output.put_line(l_object_code||chr(9)||l_object_id);
+
+      update av_published_id
+         set object_id = c_ts_id_elev
+       where office_id = c_office_id
+         and location_id = c_shared_loc
+         and namespace = 'PUBLISHED'
+         and published_id = 'TS_ELEV';
+      
+      select object_code, object_id
+        into l_object_code, l_object_id
+        from av_published_id
+       where office_id = c_office_id and namespace = 'PUBLISHED' and published_id = 'TS_ELEV';
+
+      dbms_output.put_line(l_object_code||chr(9)||l_object_id);
+      --------------------------
+      -- test invalid updates --
+      --------------------------
+      begin
+         update av_published_id
+            set object_type = 'RATING'
+         where office_id = c_office_id
+            and location_id = c_shared_loc
+            and namespace = 'PUBLISHED'
+            and published_id = 'TS_ELEV';
+         cwms_err.raise('ERROR', 'Expected exception not raised');
+      exception
+         when others then
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Only object_code or object_id is allowed to be updated%');
+      end;
+      begin
+         update av_published_id
+         set object_id = c_ts_id_elev
+         where office_id = c_office_id
+            and location_id = c_shared_loc
+            and namespace = 'PUBLISHED'
+            and published_id = 'TS_ELEV';
+         cwms_err.raise('ERROR', 'Expected exception not raised');
+      exception
+         when others then
+            ---------------------------------------------------------------------------
+            -- since :new fields get set to :old values (instead of NULL) in trigger --
+            -- when values aren't specified, there's no way to tell the difference.  --
+            ---------------------------------------------------------------------------
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Published object either not specified or unchanged on update%');
+      end;
+      ------------------
+      -- test deletes --
+      ------------------
+      delete from av_published_id
+       where office_id = c_office_id
+         and location_id = c_shared_loc
+         and namespace = 'PUBLISHED'
+         and published_id = 'TS_ELEV';
+
+      l_published_ids_2 := cwms_published.get_published_id_mappings;
+      ut.expect(l_published_ids_2.count).to_equal(2);
+
+      delete from av_published_id
+       where office_id = c_office_id
+         and location_id = c_shared_loc
+         and namespace = 'PUBLISHED';
+
+      l_published_ids_2 := cwms_published.get_published_id_mappings;
+      ut.expect(l_published_ids_2.count).to_equal(0);
+      --------------------------
+      -- test invalid inserts --
+      --------------------------
+      begin
+         insert into av_published_id (office_id, location_id, namespace, published_id, object_type, object_id)
+         values (l_published_ids_1(1).office_id, l_published_ids_1(1).location_id, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', c_ts_id_elev);
+      exception
+         when others then
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Object type specified on insert%');
+      end;
+      begin
+         insert into av_published_id (office_id, location_id, namespace, published_id, base_parameter_id, object_id)
+         values (l_published_ids_1(1).office_id, l_published_ids_1(1).location_id, 'PUBLISHED', 'TS_ELEV', 'Elev', c_ts_id_elev);
+      exception
+         when others then
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Base parameter code or ID specified on insert%');
+      end;
+      begin
+         insert into av_published_id (office_id, location_id, namespace, published_id, public_name, object_id)
+         values (l_published_ids_1(1).office_id, l_published_ids_1(1).location_id, 'PUBLISHED', 'TS_ELEV', 'Elevation Time Series', c_ts_id_elev);
+      exception
+         when others then
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Public name specified on insert%');
+      end;
+
+   end test_av_published_id;
 
 end test_cwms_a2w;
 /
