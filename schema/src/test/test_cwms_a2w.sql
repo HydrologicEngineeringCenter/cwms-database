@@ -750,9 +750,9 @@ create or replace package body test_cwms_a2w as
       cwms_published.delete_published_id_mappings(cwms_published.get_published_id_mappings);
       l_published_ids_3 := cwms_published.get_published_id_mappings;
       ut.expect(l_published_ids_3.count).to_equal(0);
-      -------------------------------------------------
-      -- try to set mappings with for another office --
-      -------------------------------------------------
+      ---------------------------------------------------
+      -- verify cannot set mappings for another office --
+      ---------------------------------------------------
       l_published_ids_2.delete;
       l_published_ids_2.extend;
       ut.expect(l_published_ids_2.count).to_equal(1);
@@ -771,37 +771,47 @@ create or replace package body test_cwms_a2w as
          when others then
             ut.expect(dbms_utility.format_error_stack).to_be_like('%Cannot set mapping for a location belonging to another office%');
       end;
+      ------------------------------------------------
+      -- verify can get mappings for another office --
+      ------------------------------------------------
+      l_location_code := cwms_loc.get_location_code(l_other_office_id, c_other_shared_loc);
 
-      l_published_ids_2(1) := published_id_t(
-         l_other_office_id,
-         c_other_shared_loc,
-         'PUBLISHED',
-         'RATING_ELEV_STOR',
-         c_other_rating_spec_id);
+      select ts_code into l_object_code from av_cwms_ts_id
+       where db_office_id = l_other_office_id and cwms_ts_id = c_other_ts_id_elev;
 
-      begin
-         cwms_published.set_published_id_mappings(l_published_ids_2);
-         cwms_err.raise('ERROR', 'Expected exception not raised');
-      exception
-         when others then
-            ut.expect(dbms_utility.format_error_stack).to_be_like('%Cannot set mapping for a location belonging to another office%');
-      end;
+      insert into at_published_id (location_code, namespace, published_id, object_type, obj_code_ts)
+       values (l_location_code, 'PUBLISHED', 'TS_ELEV', 'TIMESERIES', l_object_code);      
 
-      l_published_ids_2(1) := published_id_t(
-         l_other_office_id,
-         c_other_shared_loc,
-         'PUBLISHED',
-         'LEVEL_ELEV_TOP_OF_NORMAL',
-         c_other_location_lvl_id);
+      select rating_spec_code into l_object_code from av_rating_spec
+       where office_id = l_other_office_id and rating_id = c_other_rating_spec_id;
 
-      begin
-         cwms_published.set_published_id_mappings(l_published_ids_2);
-         cwms_err.raise('ERROR', 'Expected exception not raised');
-      exception
-         when others then
-            ut.expect(dbms_utility.format_error_stack).to_be_like('%Cannot set mapping for a location belonging to another office%');
-      end;
+      insert into at_published_id (location_code, namespace, published_id, object_type, obj_code_rat)
+       values (l_location_code, 'PUBLISHED', 'RATING_ELEV_STOR', 'RATING', l_object_code);      
+
+      select min(location_level_code) into l_object_code from av_location_level
+       where office_id = l_other_office_id and location_level_id = c_other_location_lvl_id and attribute_id is null;
+
+      insert into at_published_id (location_code, namespace, published_id, object_type, obj_code_lvl)
+       values (l_location_code, 'PUBLISHED', 'LEVEL_ELEV_TOP_OF_NORMAL', 'LOCATION_LEVEL', l_object_code);      
       
+      commit;
+
+      l_published_ids_3 := cwms_published.get_published_id_mappings('*', '*', '*', '*');
+      ut.expect(l_published_ids_3.count).to_equal(3);
+      for i in 1..3 loop
+         ut.expect(l_published_ids_3(i).office_id).to_equal(l_other_office_id);
+      end loop;
+      -----------------------------------------------------
+      -- verify can't delete mappings for another office --
+      -----------------------------------------------------
+      begin
+         cwms_published.delete_published_id_mappings(l_published_ids_3);
+         cwms_err.raise('ERROR', 'Expected exception not raised');
+      exception
+         when others then
+            ut.expect(dbms_utility.format_error_stack).to_be_like('%Cannot delete mapping for a location belonging to another office%');
+      end;
+
    end test_cwms_published_t;
 
 end test_cwms_a2w;
