@@ -9510,8 +9510,9 @@ begin
       begin
          select specified_level_code
            into l_ref_specified_level_code
-           from at_specified_level
-          where upper(specified_level_id) = upper(p_ref_specified_level_id);
+           from av_specified_level
+          where upper(specified_level_id) = upper(p_ref_specified_level_id)
+            and office_id in ('CWMS', cwms_util.get_db_office_id);
       exception
          when no_data_found then
             cwms_err.raise(
